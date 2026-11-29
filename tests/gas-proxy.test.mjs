@@ -106,3 +106,15 @@ test('authenticated normal GET includes mode and DM state without extra GAS exec
  h.request('/api/search?q=music','b'.repeat(64),{sidecar:true});
  assert.equal(h.calls.length,before+2,'no data is shared with another session');
 });
+
+test('authenticated Worker response mode supersedes a cached sidecar mode',()=>{
+ const h=harness(),session='a'.repeat(64);
+ h.reply({status:200,headers:{'Content-Type':'application/json','Set-Cookie':'__Host-xy_session='+'e'.repeat(64)+'; Max-Age=2592000'},body:{ok:true}});
+ h.request('/api/account/login',session,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+ h.sandbox.UrlFetchApp.fetchAll=requests=>requests.map(({url,...options})=>h.sandbox.UrlFetchApp.fetch(url,options));
+ h.reply({status:200,headers:{'Content-Type':'application/json'},body:{mode:'jelly'}});
+ assert.equal(h.request('/api/search?q=music',session,{sidecar:true}).sidecar.mode,'jelly');
+ h.reply({status:200,headers:{'Content-Type':'application/json','X-XeroxYT-Account-Mode':'burning'},body:{}});
+ assert.equal(h.request('/api/search?q=music',session,{sidecar:true}).sidecar.mode,'burning');
+ assert.equal(h.request('/api/search?q=music','b'.repeat(64),{sidecar:true}).sidecar,undefined);
+});

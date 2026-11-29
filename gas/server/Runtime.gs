@@ -192,6 +192,12 @@ function gasRequest(request) {
     if(secret)data=gasSanitize_(data,[secret]);
     var safeHeaders={};
     ['retry-after','x-daily-usage-token'].forEach(function(name){var value=gasHeader_(responseHeaders,name);if(value)safeHeaders[name]=gasSanitize_(String(value),secret?[api,account,secret]:[api,account]);});
+    // Newer Workers attach the current mode to the normal response. Prefer
+    // that value over the optional, cached metadata from older deployments.
+    var mode=gasHeader_(responseHeaders,'x-xeroxyt-account-mode');
+    if(accountCookie&&typeof mode==='string'&&/^(off|chaos|chaos2|jelly|spin|quake|zero|mirror|burning|cleaning)$/.test(mode)){
+      sidecar=Object.assign({},sidecar,{mode:mode});
+    }
     var result=gasResult_(status,data,safeHeaders);
     if(sidecar&&status>=200&&status<300)result.sidecar=gasSanitize_(sidecar,secret?[api,account,secret]:[api,account]);
     return result;

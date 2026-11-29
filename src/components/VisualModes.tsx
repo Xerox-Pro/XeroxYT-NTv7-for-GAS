@@ -1,12 +1,17 @@
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import ElementalScene from './ElementalScene';
 import {useSiteAccount} from './AccountGate';
 
-type Mode='off'|'chaos'|'chaos2'|'jelly'|'spin';
+type Mode='off'|'chaos'|'chaos2'|'jelly'|'spin'|'quake'|'zero'|'mirror'|'burning'|'cleaning';
 type Controls={shake:()=>void;reset:()=>void;destroy:()=>void};
-const titles={off:'通常',chaos:'カオス',chaos2:'カオス2',jelly:'ゼリー',spin:'スピン'};
-export default function VisualModes(){
+const modes = ['off','chaos','chaos2','jelly','spin','quake','zero','mirror','burning','cleaning'];
+const asMode = (value?: string): Mode => modes.includes(value ?? '') ? value as Mode : 'off';
+
+export default function VisualModes() {
  const username=useSiteAccount()?.username;
- const [mode,setMode]=useState<Mode>('off'),[sensorMessage,setSensorMessage]=useState('');
+ const [mode,setMode]=useState<Mode>('off');
+ const [sensorMessage,setSensorMessage]=useState('');
  const controls=useRef<Controls|null>(null);
  const [sensorGranted,setSensorGranted]=useState(false);
  const requiresPermission=[(window as any).DeviceOrientationEvent,(window as any).DeviceMotionEvent].some(type=>typeof type?.requestPermission==='function');
@@ -14,15 +19,21 @@ export default function VisualModes(){
   setMode('off');
   const apply=(event:Event)=>{
    const next=(event as CustomEvent<{mode?:string}>).detail?.mode;
-   if(typeof next==='string')setMode(['chaos','chaos2','jelly','spin'].includes(next)?next as Mode:'off');
+   if(typeof next==='string')setMode(asMode(next));
   };
   window.addEventListener('xerox-gas-sidecar',apply);
   return()=>window.removeEventListener('xerox-gas-sidecar',apply);
  },[username]);
  useEffect(()=>{
-  if(mode==='off')return;
+  if(mode==='off'||mode==='quake'||mode==='zero'||mode==='mirror'||mode==='burning'||mode==='cleaning')return;
   let disposed=false;const timer=setTimeout(()=>{void import('../lib/visualPhysics.mjs').then(({startVisualPhysics})=>{if(!disposed){const root=document.getElementById('root');if(root)controls.current=startVisualPhysics(root,mode);}});},350);
   return()=>{disposed=true;clearTimeout(timer);controls.current?.destroy();controls.current=null;};
+ },[mode]);
+ useEffect(()=>{
+  const className=mode==='quake'?'xerox-mode-quake':mode==='zero'?'xerox-mode-zero':mode==='mirror'?'xerox-mode-mirror':mode==='burning'?'xerox-burning':'';
+  if(!className)return;
+  document.documentElement.classList.add(className);
+  return()=>document.documentElement.classList.remove(className);
  },[mode]);
  const enableSensors=async()=>{
   try{
@@ -30,8 +41,10 @@ export default function VisualModes(){
    if(!constructors.length){setSensorMessage('この端末には傾きセンサーがありません。「揺らす」を使えます。');return;}
    const results=await Promise.all(constructors.map(type=>typeof type.requestPermission==='function'?type.requestPermission():Promise.resolve('granted')));
    setSensorGranted(results.some(value=>value==='granted'));setSensorMessage(results.some(value=>value==='granted')?'センサーを有効にしました。端末を傾けたり、軽く振ってください。':'センサーの利用が許可されませんでした。「揺らす」を使えます。');
-  }catch{setSensorMessage('ブラウザまたはGASの制限によりセンサーを使えません。「揺らす」を使えます。');}
+  }catch{setSensorMessage('ブラウザの制限によりセンサーを使えません。「揺らす」を使えます。');}
  };
- if(mode==='off'||mode==='jelly'||mode==='spin'||!requiresPermission||sensorGranted)return null;
+ if(mode==='cleaning')return createPortal(<ElementalScene key="water" kind="water"/>,document.body);
+ if(mode==='burning')return createPortal(<ElementalScene key="fire" kind="fire"/>,document.body);
+ if(mode==='off'||mode==='jelly'||mode==='spin'||mode==='quake'||mode==='zero'||mode==='mirror'||!requiresPermission||sensorGranted)return null;
  return <aside data-effect-controls className="fixed bottom-3 right-3 z-[290] max-w-xs rounded-xl bg-white p-2 text-xs shadow"><button onClick={()=>void enableSensors()}>傾き操作を許可</button>{sensorMessage&&<p role="status">{sensorMessage}</p>}</aside>;
 }

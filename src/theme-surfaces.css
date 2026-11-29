@@ -20,3 +20,9 @@ html[data-theme=dark] .playback-range input{accent-color:#82b4ff}
 html[data-theme=dark] .playback-settings-trigger{background:#272727;color:#f1f1f1;border-color:#404040}
 html[data-theme=dark] .playback-settings-trigger:hover{background:#393939}
 html[data-theme=dark] .thumbnail-frame{border-width:0}
+
+@keyframes xerox-quake{0%,100%{transform:translate(0,0)}20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-2px)}80%{transform:translate(2px,3px)}}
+@keyframes xerox-zero{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -14px;rotate:1.5deg}}
+html.xerox-mode-quake #root{animation:xerox-quake .36s linear infinite}
+html.xerox-mode-zero #root :is(.video-card,.shorts-cover,.shorts-frame,.my-section){animation:xerox-zero 3.2s ease-in-out infinite alternate}
+html.xerox-mode-mirror #root{transform:scaleX(-1)}
