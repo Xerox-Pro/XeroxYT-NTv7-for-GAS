@@ -1156,6 +1156,24 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                 />
               )}
 
+          {view === 'home' && (
+            <a
+              href="https://xeroxapp045.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mx-3 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-rose-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-50 sm:mx-4"
+            >
+              <div>
+                <span className="mr-2 text-xs font-medium">広告</span>
+                <strong className="text-sm">デジタル暗記ペン</strong>
+                <p className="mt-1 text-xs">PDFや画像に赤・緑のマーカーを引いて、暗記シートで隠せる学習ツール。</p>
+              </div>
+              <span className="ml-auto whitespace-nowrap rounded-full bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white">
+                アプリを開く ↗
+              </span>
+            </a>
+          )}
+
           {/* ビュー分岐 */}
           {view === 'video' ? null : view === 'shorts' && displayPrefs.hideShorts ? (
             <div className="p-8 text-center"><p>ショートは表示設定で非表示になっています。</p><Link className="underline" to="/settings">設定を変更する</Link></div>

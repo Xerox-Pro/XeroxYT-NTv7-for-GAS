@@ -86,6 +86,10 @@ try{
  await until(()=>w.document.querySelector('input[placeholder*="検索"]'));
  if(!sessionRejected){
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
+  const ad=w.document.querySelector('a[href="https://xeroxapp045.vercel.app/"]');
+  assert.match(ad?.textContent??'',/デジタル暗記ペン/);
+  const video=[...w.document.querySelectorAll('h3')].find(node=>node.textContent.includes('Pagination video 1'));
+  assert.ok(video&&ad.compareDocumentPosition(video)&w.Node.DOCUMENT_POSITION_FOLLOWING);
   const button=()=>[...w.document.querySelectorAll('button')].find(node=>['さらに読み込む','再試行'].includes(node.textContent));
   await until(()=>button()&&!button().disabled);button().click();
   await until(()=>w.document.body.textContent.includes('pagination test failure'));
@@ -97,6 +101,7 @@ try{
  }
  w.location.hash='/settings';
  await until(()=>w.document.querySelector('.display-settings'));
+ assert.equal(w.document.querySelector('a[href="https://xeroxapp045.vercel.app/"]'),null);
  assert.equal(w.document.querySelectorAll('.display-settings input[type=checkbox]').length,6);
  const hideShorts=w.document.querySelector('.display-settings input[type=checkbox]');hideShorts.click();
  await until(()=>w.document.documentElement.getAttribute('data-pref-hide-shorts')==='true');
