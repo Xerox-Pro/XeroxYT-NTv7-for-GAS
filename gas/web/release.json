@@ -4,8 +4,6 @@
   "css": "style-BRBRr-V-.css",
   "server": "server-runtime.json",
   "serverHash": "e6fec6fee5008f2132afc43eefbe1b6129679c8742b37140b7a877f0d0558381",
-  "builtAt": 1795996125734,
-  "source": "e9b4c319699d35f2062711ba1161619eeb52e930",
-  "revision": "85334000b31b8f67bab910575c161cd69ecb7b56",
-  "publishedAt": 1795996132980
+  "builtAt": 1795996709255,
+  "source": "9195a752f0a2eb69d391677a8ad43e24e53ce5c7"
 }
