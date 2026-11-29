@@ -1,11 +1,9 @@
 {
   "version": 1,
-  "entry": "app-CT6Xdvb0.js",
-  "css": "style-BhiYvWWh.css",
+  "entry": "app-D1SaJAm8.js",
+  "css": "style-DSqe_a_Z.css",
   "server": "server-runtime.json",
-  "serverHash": "8f4f5227c849d8a9575eac5a0ea3a0de43588b560083b0a9d99851935ef45268",
-  "builtAt": 1795065292806,
-  "source": "b55e6385894f2f740269934d54b60c31db77f12b",
-  "revision": "b896c0d54ed8b79e8839c077180667c241dfcaec",
-  "publishedAt": 1795065298357
+  "serverHash": "5f86f1273d7589c4978fe692432066fbb43e1af19b0b8b2f0530187b827c9abd",
+  "builtAt": 1795962719620,
+  "source": "3081c81a9d47723446c0cc8c53647be308a78736"
 }
