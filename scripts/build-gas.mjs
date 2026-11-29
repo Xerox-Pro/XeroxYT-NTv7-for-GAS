@@ -8,6 +8,19 @@ await build({configFile:'gas/vite.config.ts'});
 await mkdir('gas/web/app-icons',{recursive:true});
 await bundle({entryPoints:['node_modules/@ffmpeg/ffmpeg/dist/esm/worker.js'],bundle:true,format:'esm',platform:'browser',outfile:'gas/web/app-icons/media-worker.js'});
 for(const name of await readdir('public/app-icons'))await copyFile('public/app-icons/'+name,'gas/web/app-icons/'+name);
+
+ // Capture the public frontend of the existing study app for a faithful GAS port.
+ const studyFiles=['index.html','study.html','editor.js','create.js','library.js','study.js','storage.js','share.js','updates.js','style.css','sw.js','manifest.webmanifest','offline-assets.json','icon-192.png','icon-512.png'];
+ await mkdir('gas/web/anki-source',{recursive:true});
+ for(const name of studyFiles){
+   const response=await fetch('https://xeroxapp045.vercel.app/'+name,{redirect:'error',signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw new Error('Study source '+name+': '+response.status);
+   const data=Buffer.from(await response.arrayBuffer());
+   if(!data.length)throw new Error('Empty study source: '+name);
+   if(!name.endsWith('.html')&&/text\/html/i.test(response.headers.get('content-type')||''))throw new Error('Unexpected HTML: '+name);
+   await writeFile('gas/web/anki-source/'+name,data);
+ }
+
 const files=await readdir('gas/web');
 const entry=files.find(n=>/^app-.*\.js$/.test(n)),css=files.find(n=>n.endsWith('.css'));
 if(!entry||!css)throw new Error('GAS build files missing');
