@@ -1161,16 +1161,52 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               href="https://xeroxapp045.vercel.app/"
               target="_blank"
               rel="noopener noreferrer"
-              className="mx-3 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-rose-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-50 sm:mx-4"
+              className="group relative isolate mx-3 mb-4 grid grid-cols-[minmax(0,1fr)_112px] items-center gap-2 overflow-hidden rounded-3xl border border-rose-200 bg-gradient-to-br from-[#fff9f1] via-[#fff1f2] to-[#e9f8ee] p-4 text-[#302326] shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 dark:border-rose-900 dark:from-[#322225] dark:via-[#252124] dark:to-[#16332c] dark:text-[#fff7f5] sm:mx-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-5 sm:px-6"
             >
-              <div>
-                <span className="mr-2 text-xs font-medium">広告</span>
-                <strong className="text-sm">デジタル暗記ペン</strong>
-                <p className="mt-1 text-xs">PDFや画像に赤・緑のマーカーを引いて、暗記シートで隠せる学習ツール。</p>
+              <div className="relative z-10 min-w-0">
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-medium tracking-wide">
+                  <span className="rounded-full border border-current px-2 py-0.5 opacity-70">広告</span>
+                  <span className="text-rose-800 dark:text-rose-200">Xerox Study Tools</span>
+                </div>
+                <h2 className="text-lg font-bold leading-tight tracking-tight sm:text-2xl">デジタル暗記ペン</h2>
+                <p className="mt-1.5 text-xs leading-relaxed sm:text-sm">いつものPDF・画像が暗記ノートに。赤と緑でマークして、シートで隠して覚えよう。</p>
+                <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
+                  <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-medium dark:bg-white/10">PDF・画像対応</span>
+                  <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-medium dark:bg-white/10">赤・緑シート</span>
+                  <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-medium dark:bg-white/10">ライブラリ</span>
+                </div>
+                <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#a52c46] px-3.5 py-2 text-xs font-semibold text-white transition group-hover:bg-[#862238] sm:px-5 sm:text-sm">
+                  暗記ペンを開く <span aria-hidden="true">↗</span>
+                </span>
               </div>
-              <span className="ml-auto whitespace-nowrap rounded-full bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white">
-                アプリを開く ↗
-              </span>
+              <svg viewBox="0 0 220 168" aria-hidden="true" focusable="false" className="relative w-full max-w-[220px] justify-self-end">
+                <ellipse cx="111" cy="147" rx="91" ry="11" fill="#53383b" opacity=".11"/>
+                <rect x="52" y="13" width="119" height="139" rx="12" fill="#59434b" opacity=".18" transform="rotate(8 111 83)"/>
+                <g transform="rotate(-8 108 79)">
+                  <rect x="37" y="8" width="137" height="143" rx="11" fill="#fffef9" stroke="#e8c9c5" strokeWidth="2"/>
+                  <rect x="50" y="22" width="37" height="5" rx="2.5" fill="#bb6b78"/>
+                  <path d="M50 38H158M50 65H158M50 92H158M50 119H158" stroke="#eadfdc" strokeWidth="1.5"/>
+                  <path d="M52 49H88M121 49H151M52 76H79M109 76H151M52 103H94M124 103H151M52 130H122" stroke="#afa1a1" strokeWidth="4" strokeLinecap="round"/>
+                  <rect x="89" y="43" width="29" height="12" rx="3" fill="#f77c8f"/>
+                  <rect x="81" y="70" width="27" height="12" rx="3" fill="#58c58a"/>
+                  <rect x="96" y="97" width="27" height="12" rx="3" fill="#f77c8f"/>
+                  <rect x="82" y="87" width="85" height="53" rx="5" fill="#c9234f" fillOpacity=".78" stroke="#ee6d86"/>
+                  <rect x="96" y="97" width="27" height="12" rx="2" fill="#251821"/>
+                  <path d="M89 93H158" stroke="white" strokeOpacity=".45" strokeWidth="2" strokeLinecap="round"/>
+                </g>
+                <g transform="translate(176 28) rotate(25)">
+                  <rect width="15" height="88" rx="6" fill="#f7a6b0" stroke="#b63e57"/>
+                  <rect width="15" height="23" rx="5" fill="#b63e57"/>
+                  <path d="M4 88H11L9 98H6Z" fill="#ad294b"/>
+                  <path d="M4 31V79" stroke="white" strokeOpacity=".65" strokeWidth="2" strokeLinecap="round"/>
+                </g>
+                <g transform="translate(25 57) rotate(-26)">
+                  <rect width="13" height="72" rx="5" fill="#a6e4bc" stroke="#2f9460"/>
+                  <rect width="13" height="21" rx="5" fill="#2f9460"/>
+                  <path d="M3 72H10L8 81H5Z" fill="#217948"/>
+                </g>
+                <path d="M196 11v12m-6-6h12M16 27v10m-5-5h10" stroke="#bd6975" strokeWidth="2.5" strokeLinecap="round"/>
+              </svg>
             </a>
           )}
 
