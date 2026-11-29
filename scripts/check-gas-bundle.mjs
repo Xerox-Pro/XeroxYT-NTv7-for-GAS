@@ -8,7 +8,7 @@ const js=await readFile('gas/web/'+release.entry,'utf8');
 const css=await readFile('gas/web/'+release.css,'utf8');
 assert.ok(css.length>0);
 async function checkView(signedIn,sessionRejected=false){
-const calls=[],failures=[];let failSecond=true;
+const calls=[],failures=[];let failSecond=true,banNext=false;
 const virtualConsole=new VirtualConsole();
 virtualConsole.on('jsdomError',error=>failures.push(error));
 virtualConsole.on('error',(...values)=>{const message=values.map(String).join(' ');if(!message.includes('pagination test failure'))failures.push(new Error(message));});
@@ -39,6 +39,12 @@ w.google={script:{get run(){
  return {withSuccessHandler(fn){success=fn;return this;},withFailureHandler(){return this;},gasRequest(request){
   calls.push(request);
   const session=request.path==='/api/account/session';
+  if(request.path==='/api/search?q=ban-test'&&banNext){
+   w.setTimeout(()=>success({status:403,body:JSON.stringify({code:'ACCOUNT_BANNED'}),headers:{'content-type':'application/json'}}),0);return;
+  }
+  if(request.path==='/api/account/history'&&request.method==='PUT'){
+   w.setTimeout(()=>success({status:200,body:JSON.stringify({version:1}),headers:{'content-type':'application/json'}}),0);return;
+  }
   if(request.path.startsWith('/api/account/announcements')){
    const data=request.path.endsWith('/read')?{readAt:123}:{announcements:[{id:'notice-test',title:'Google連携のご案内',date:'2026-11-18',body:'アカウント別お知らせテスト',readAt:null}]};
    w.setTimeout(()=>success({status:200,body:JSON.stringify(data),headers:{'content-type':'application/json'}}),0);return;
@@ -128,6 +134,30 @@ try{
  assert.equal(w.location.hash,'#/messages');
  assert.equal(w.document.querySelector('input[autocomplete="username"]'),null);
  assert.ok(calls.every(call=>call.path.startsWith('/api/')&&/^[a-f0-9]{64}$/.test(call.session)));
+ if(!sessionRejected){
+  const historyCalls=method=>calls.filter(call=>call.path==='/api/account/history'&&call.method===method).length;
+  const sessionCalls=()=>calls.filter(call=>call.path==='/api/account/session').length;
+  await until(()=>sessionCalls()>=2);
+  assert.equal(historyCalls('GET'),1,'Reloading the bundle must not sync twice in one slot');
+  const history=JSON.parse(w.localStorage.getItem('xerox_account_history_'+user.id)).history;
+  const changed=[...history,{videoId:'new-local-only',title:'次の同期枠'}];
+  w.dispatchEvent(new w.CustomEvent('xerox-history-change',{detail:changed}));
+  w.dispatchEvent(new w.Event('focus'));
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  await new Promise(resolve=>setTimeout(resolve,900));
+  assert.equal(historyCalls('PUT'),0,'History changes must stay local until the next slot');
+  assert.equal(historyCalls('GET'),1);
+  assert.equal(sessionCalls(),2,'Focus and visibility must not trigger session requests');
+  const now=w.Date.now();
+  w.Date.now=()=>now+12*60*60*1000;
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  await until(()=>historyCalls('PUT')===1);
+  assert.equal(historyCalls('GET'),2);
+  assert.ok(calls.some(call=>call.path==='/api/account/history'&&call.method==='PUT'&&call.body.includes('new-local-only')));
+  banNext=true;
+  await w.fetch('/api/search?q=ban-test');
+  await until(()=>w.document.body.textContent.includes('このアカウントはBANされています'));
+ }
  assert.equal(failures.length,0,failures.map(error=>error.message).join('\n'));
  console.info('GAS bundle verified: authenticated view, Instagram hash navigation and RPC.');
 }catch(error){console.error(failures.map(failure=>failure.message));throw error;}finally{w.close();}

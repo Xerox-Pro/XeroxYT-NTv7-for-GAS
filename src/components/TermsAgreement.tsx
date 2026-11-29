@@ -5,7 +5,7 @@ export function TermsContent({document}:{document:Document}){return <article cla
 export function RegistrationTerms({onChange}:{onChange:(version:string)=>void}){const [document,setDocument]=useState<Document|null>(null),[error,setError]=useState(''),[checked,setChecked]=useState(false);useEffect(()=>{void request().then(setDocument).catch(e=>setError(e.message));},[]);return <div className="registration-terms">{document?<><details><summary>利用規約を確認する</summary><TermsContent document={document}/></details><label><input type="checkbox" checked={checked} required onChange={e=>{setChecked(e.target.checked);onChange(e.target.checked?document.version:'');}}/>利用規約を確認し、同意します。未成年の場合は保護者等の同意を得ています。</label></>:<p role="status">{error||'利用規約を読み込んでいます…'}</p>}</div>;}
 export default function TermsGate({children,onAccepted,onLogout,alreadyAccepted=false}:{children:ReactNode;alreadyAccepted?:boolean;onAccepted:()=>void;onLogout:()=>void}){
  const [document,setDocument]=useState<Document|null>(null),[accepted,setAccepted]=useState(false),[checked,setChecked]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const load=()=>request().then(data=>{setDocument(data);setAccepted(data.accepted===true);setError('');}).catch(e=>setError(e.message));
+ const load=()=>request().then(data=>{setDocument(data);setAccepted(data.accepted===true);if(data.accepted===true)onAccepted();setError('');}).catch(e=>setError(e.message));
  useEffect(()=>{
   if(!alreadyAccepted){void load();return;}
   setAccepted(false);

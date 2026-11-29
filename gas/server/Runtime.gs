@@ -159,13 +159,8 @@ function gasRequest(request) {
         ]);
         response=batch[0];
         var metadata=gasJsonResponse_(batch[1]);
-        var metadataBanned=false;
-        if(batch[1]&&batch[1].getResponseCode()===403){
-          try{metadataBanned=JSON.parse(batch[1].getContentText()).code==='ACCOUNT_BANNED';}catch(_){}
-        }
-        if(metadata||metadataBanned){
+        if(metadata){
           sidecar={capturedAt:Date.now()};
-          if(metadataBanned)sidecar.banned=true;
           if(typeof metadata?.mode==='string')sidecar.mode=metadata.mode;
           if(Array.isArray(metadata?.threads))sidecar.threads=metadata.threads.slice(0,16).map(function(t){return {id:t.id,status:t.status,incoming:t.incoming,updatedAt:t.updatedAt,lastMine:t.lastMine,label:t.label};});
           if(Array.isArray(metadata?.rooms))sidecar.rooms=metadata.rooms.slice(0,10).map(function(r){return {id:r.id,status:r.status,lastAt:r.lastAt,lastMine:r.lastMine,name:r.name};});
