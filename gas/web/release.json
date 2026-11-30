@@ -1,11 +1,9 @@
 {
   "version": 1,
   "entry": "app-DeIAfPgU.js",
-  "css": "style-BRBRr-V-.css",
+  "css": "style-C4XXOr-M.css",
   "server": "server-runtime.json",
   "serverHash": "e6fec6fee5008f2132afc43eefbe1b6129679c8742b37140b7a877f0d0558381",
-  "builtAt": 1795996709255,
-  "source": "9195a752f0a2eb69d391677a8ad43e24e53ce5c7",
-  "revision": "847743ebf18869e62dc1ef2c58d924ada3e1991e",
-  "publishedAt": 1795996715539
+  "builtAt": 1795996895828,
+  "source": "5d753351cacf2b734439d0e0c5b75565ae268c6a"
 }
