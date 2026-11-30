@@ -86,7 +86,7 @@ try{
  await until(()=>w.document.querySelector('input[placeholder*="検索"]'));
  if(!sessionRejected){
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
-  const ad=w.document.querySelector('a[href="https://xeroxapp045.vercel.app/"]');
+  const ad=w.document.querySelector('a[href="#/anki"]');
   assert.match(ad?.textContent??'',/デジタル暗記ペン/);
   const video=[...w.document.querySelectorAll('h3')].find(node=>node.textContent.includes('Pagination video 1'));
   assert.ok(video&&ad.compareDocumentPosition(video)&w.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -98,10 +98,17 @@ try{
   button().click();await until(()=>w.document.body.textContent.includes('Pagination video 2'));
   const page2=calls.filter(call=>/recommendations\?.*page=2(?:&|$)/.test(call.path));
   assert.equal(page2.length,2);assert.equal(page2[0].path,page2[1].path);
+   ad.click();
+   await until(()=>w.document.querySelector('iframe[title="デジタル暗記ペン"]'));
+   assert.equal(w.location.hash,'#/anki');
+   assert.equal(w.location.pathname,'/userCodeAppPanel');
+   const frame=w.document.querySelector('iframe[title="デジタル暗記ペン"]');
+   assert.match(frame.getAttribute('srcdoc')||'',/id="upload"/);
+   assert.equal(frame.getAttribute('src'),null);
  }
  w.location.hash='/settings';
  await until(()=>w.document.querySelector('.display-settings'));
- assert.equal(w.document.querySelector('a[href="https://xeroxapp045.vercel.app/"]'),null);
+ assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
  assert.equal(w.document.querySelectorAll('.display-settings input[type=checkbox]').length,6);
  const hideShorts=w.document.querySelector('.display-settings input[type=checkbox]');hideShorts.click();
  await until(()=>w.document.documentElement.getAttribute('data-pref-hide-shorts')==='true');
