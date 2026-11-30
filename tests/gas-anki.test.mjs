@@ -30,3 +30,21 @@ test('study uses the selected material ID, same browser database and GAS navigat
  assert.equal(doc.scripts.length,4);
  for(const script of doc.scripts)new Function(script.textContent);
 });
+
+test('Anki zoom supports 25% through 600%, pinch and reset to fit width',()=>{
+ const html=buildAnkiDocument({...original,id:'zoom-test',libraryView:false});
+ const script=[...new JSDOM(html).window.document.scripts].find(s=>s.textContent.includes('function setZoom')).textContent;
+ const start=script.indexOf('    function setZoom('),end=script.indexOf('    function center()',start);
+ assert.ok(start>=0&&end>start);
+ const controls={fit:{},smaller:{},larger:{}},style={setProperty(name,value){this[name]=value}};
+ const createZoom=new Function('c','stack','stage','el','render',
+ 'let zoom=1,sheetScrollX=0,sheetScrollY=0;'+script.slice(start,end)+';return (value)=>{setZoom(value,{x:50,y:50});return zoom;};');
+ const zoom=createZoom({getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})},{style},{scrollLeft:0,scrollTop:0},id=>controls[id],()=>{});
+ assert.equal(zoom(.7),.7);assert.equal(controls.fit.textContent,'70%');
+ assert.equal(zoom(.1),.25);assert.equal(controls.smaller.disabled,true);
+ assert.equal(zoom(1),1);assert.equal(controls.smaller.disabled,false);
+ assert.equal(zoom(7),6);assert.equal(controls.larger.disabled,true);
+ assert.equal(style['--zoom'],6);
+ assert.match(script,/setZoom\(zoom\*next\.distance\/pinch\.distance/);
+ assert.match(script,/el\('fit'\)\.onclick=\(\)=>setZoom\(1,center\(\)\)/);
+});

@@ -10,6 +10,9 @@ export function buildAnkiDocument({homeHtml,studyHtml,css,editor,storage,create,
  html=html.replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/gi,'')
  .replace(/<link\b[^>]*(?:rel="(?:manifest|apple-touch-icon|stylesheet)")[^>]*>/gi,'');
  editor=mustReplace(editor,"(navigator.serviceWorker?.controller ? location.origin+'/vendor' : 'https://cdn.jsdelivr.net')","'https://cdn.jsdelivr.net'");
+ // GAS edition allows zooming out below fit width as well as zooming in.
+ editor=mustReplace(editor,"zoom=Math.max(1,Math.min(6,value));","zoom=Math.max(.25,Math.min(6,value));");
+ editor=mustReplace(editor,"el('fit').textContent=Math.round(zoom*100)+'%';","el('fit').textContent=Math.round(zoom*100)+'%';el('smaller').disabled=zoom<=.25;el('larger').disabled=zoom>=6;");
  editor=mustReplace(editor,"location.replace('/#library')","window.__ankiNavigate('library')");
  editor=mustReplace(editor,"location.assign('/study.html?id='+encodeURIComponent(doc.id))","window.__ankiNavigate('study',doc.id)");
  create=mustReplace(create,"navigator.serviceWorker?.controller ? location.origin+'/vendor' : 'https://cdn.jsdelivr.net'","'https://cdn.jsdelivr.net'");
