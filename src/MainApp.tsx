@@ -1157,10 +1157,8 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               )}
 
           {view === 'home' && (
-            <a
-              href="https://xeroxapp045.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/anki"
               className="group relative isolate mx-3 mb-4 grid grid-cols-[minmax(0,1fr)_112px] items-center gap-2 overflow-hidden rounded-3xl border border-rose-200 bg-gradient-to-br from-[#fff9f1] via-[#fff1f2] to-[#e9f8ee] p-4 text-[#302326] shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 dark:border-rose-900 dark:from-[#322225] dark:via-[#252124] dark:to-[#16332c] dark:text-[#fff7f5] sm:mx-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-5 sm:px-6"
             >
               <div className="relative z-10 min-w-0">
@@ -1176,7 +1174,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                   <span className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-medium dark:bg-white/10">ライブラリ</span>
                 </div>
                 <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#a52c46] px-3.5 py-2 text-xs font-semibold text-white transition group-hover:bg-[#862238] sm:px-5 sm:text-sm">
-                  暗記ペンを開く <span aria-hidden="true">↗</span>
+                  暗記ペンを開く <span aria-hidden="true">→</span>
                 </span>
               </div>
               <svg viewBox="0 0 220 168" aria-hidden="true" focusable="false" className="relative w-full max-w-[220px] justify-self-end">
@@ -1207,7 +1205,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                 </g>
                 <path d="M196 11v12m-6-6h12M16 27v10m-5-5h10" stroke="#bd6975" strokeWidth="2.5" strokeLinecap="round"/>
               </svg>
-            </a>
+            </Link>
           )}
 
           {/* ビュー分岐 */}

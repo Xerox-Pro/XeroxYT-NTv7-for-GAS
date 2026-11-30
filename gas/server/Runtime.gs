@@ -113,6 +113,7 @@ function gasJsonResponse_(response){
 }
 function gasRequest(request) {
   try {
+    if(request&&/^[a-f0-9]{64}$/.test(request.session||'')&&(request.path==='/api/anki/gemma'||request.path==='/api/anki/publish'))return gasAnki_(request);
     if(!request||!/^[a-f0-9]{64}$/.test(request.session||'')||!gasRoute_(request.path))return gasResult_(400,{error:'通信先が無効です。'});
     var method=String(request.method||'GET').toUpperCase();
     if(request.path==='/api/config/client-release'&&method==='GET'){
@@ -200,4 +201,54 @@ function gasRequest(request) {
     // Upstream exceptions can contain private URLs, so never send raw exceptions.
     return gasResult_(502,{error:'GASからAPIに接続できませんでした。設定またはAPIの稼働状態を確認してください。',code:'GAS_UPSTREAM_FAILED'});
   }
+}
+
+
+// Native GAS study endpoints. They never forward account cookies or API_SHARED_SECRET.
+function gasAnki_(request){
+ var props=PropertiesService.getScriptProperties(),method=String(request.method||'GET').toUpperCase();
+ var isGemma=request.path==='/api/anki/gemma';
+ var model='google/gemma-4-E4B-it',endpoint=props.getProperty('GEMMA_E4B_ENDPOINT');
+ if(isGemma&&method==='GET')return gasResult_(200,{available:Boolean(endpoint),model:model});
+ if(method!=='POST')return gasResult_(405,{error:'この通信方法は使えません。'});
+ if(!/^[a-f0-9]{64}$/.test(request.session||''))return gasResult_(403,{error:'ログインしてください。'});
+ var account=gasOrigin_(props.getProperty('ACCOUNT_BASE_URL')||props.getProperty('API_BASE_URL'));
+ if(!gasLoadCookie_('xyg:'+gasHash_(request.session+account)))return gasResult_(403,{error:'ログインしてください。'});
+ if(typeof request.body!=='string'||request.body.length>(isGemma?4050000:4500000))return gasResult_(413,{error:'送信データが大きすぎます。'});
+ var data;try{data=JSON.parse(request.body);}catch(_){return gasResult_(400,{error:'JSON形式を確認してください。'});}
+ var headers={'Content-Type':'application/json','Accept':'application/json'};
+ if(isGemma){
+  if(!endpoint)return gasResult_(503,{error:'Gemma 4 E4B の推論サーバーはまだ接続されていません。高精度OCRを利用できます。'});
+  if(!/^https:\/\/[^/\s@]+(?:\/[^\s]*)?$/.test(endpoint))return gasResult_(503,{error:'推論サーバーの設定を確認してください。'});
+  if(typeof data.image!=='string'||data.image.length>4000000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(data.image)||typeof data.instruction!=='string'||!data.instruction.trim()||data.instruction.length>12000)return gasResult_(400,{error:'写真または指示の形式を確認してください。'});
+  var token=props.getProperty('GEMMA_E4B_TOKEN');if(token)headers.Authorization='Bearer '+token;
+  try{
+   var response=UrlFetchApp.fetch(endpoint,{method:'post',headers:headers,followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true,payload:JSON.stringify({model:model,messages:[{role:'user',content:[{type:'image_url',image_url:{url:data.image}},{type:'text',text:data.instruction}]}],temperature:0,max_tokens:2400})});
+   if(response.getResponseCode()!==200)throw Error();
+   var result=JSON.parse(response.getContentText()),value=result.choices&&result.choices[0]&&result.choices[0].message&&result.choices[0].message.content;
+   if(typeof value!=='string'||!value.trim())throw Error();
+   return gasResult_(200,{text:value});
+  }catch(_){return gasResult_(502,{error:'推論サーバーから読み取り結果を取得できませんでした。'});}
+ }
+ var githubToken=props.getProperty('ANKI_GITHUB_TOKEN'),code=props.getProperty('ANKI_PUBLISH_CODE');
+ if(!githubToken||!code)return gasResult_(503,{error:'GitHub公開の認証設定がまだありません。'});
+ var cache=CacheService.getScriptCache(),rateKey='anki:publish:'+gasHash_(request.session);
+ var tries=Number(cache.get(rateKey)||0);
+ if(tries>=5)return gasResult_(429,{error:'公開コードの試行回数が多すぎます。後で再試行してください。'});
+ if(typeof data.accessCode!=='string'||gasHash_(data.accessCode)!==gasHash_(code)){cache.put(rateKey,String(tries+1),600);return gasResult_(403,{error:'公開コードを確認してください。'});}
+ var material=data.material;
+ if(!material||typeof material.title!=='string'||!Array.isArray(material.pages)||!material.pages.length)return gasResult_(400,{error:'教材の形式を確認してください。'});
+ var text=JSON.stringify({title:material.title,folder:material.folder,pages:material.pages,pdfSource:material.pdfSource}),id=gasHash_(text),branch='anki-library';
+ var url='https://api.github.com/repos/Xerox-Pro/XeroxAppv1/contents/published-materials/'+id+'.json';
+ headers.Authorization='Bearer '+githubToken;headers.Accept='application/vnd.github+json';headers['X-GitHub-Api-Version']='2022-11-28';
+ try{
+  var resp=UrlFetchApp.fetch(url,{method:'put',headers:headers,muteHttpExceptions:true,followRedirects:false,validateHttpsCertificates:true,payload:JSON.stringify({message:'Publish selected study material',branch:branch,content:Utilities.base64Encode(text,Utilities.Charset.UTF_8)})});
+  var status=resp.getResponseCode();
+  if(status!==200&&status!==201){
+   if(status!==409&&status!==422)throw Error();
+   var old=UrlFetchApp.fetch(url+'?ref='+branch,{headers:headers,muteHttpExceptions:true,followRedirects:false,validateHttpsCertificates:true});
+   if(old.getResponseCode()!==200)throw Error();
+  }
+  return gasResult_(200,{url:'https://github.com/Xerox-Pro/XeroxAppv1/blob/'+branch+'/published-materials/'+id+'.json'});
+ }catch(_){return gasResult_(502,{error:'GitHubに保存できませんでした。接続と書き込み権限を確認してください。'});}
 }

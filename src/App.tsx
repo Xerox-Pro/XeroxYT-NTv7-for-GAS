@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import MainApp from './MainApp';
+const AnkiApp=lazy(()=>import('./anki/AnkiApp'));
 import {serviceForPath,services} from './social/services.mjs';
 const SocialApp=lazy(()=>import('./social/SocialApp'));
 import AccountGate from './components/AccountGate';
@@ -33,7 +34,7 @@ export default function App() {
     <>
       <PWAUpdateIndicator />
       <Routes>
-        <Route path="/*" element={<PrivateModeGate><AccountGate><MainApp socialContent={service==='youtube'?undefined:<ServiceBoundary key={service}><Suspense fallback={<div role="status" className="p-10 text-center text-gray-500">アプリを読み込み中…</div>}><SocialApp key={service} service={service}/></Suspense></ServiceBoundary>}/></AccountGate></PrivateModeGate>} />
+        <Route path="/*" element={<PrivateModeGate><AccountGate><MainApp socialContent={service==='youtube'?undefined:<ServiceBoundary key={service}><Suspense fallback={<div role="status" className="p-10 text-center text-gray-500">アプリを読み込み中…</div>}>{service==='anki'?<AnkiApp/>:<SocialApp key={service} service={service}/>}</Suspense></ServiceBoundary>}/></AccountGate></PrivateModeGate>} />
       </Routes>
     </>
   );

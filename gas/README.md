@@ -99,3 +99,8 @@ GAS版の通常画面では、DM／グループと表示モードを10秒・30�
 データの返却は1回の `google.script.run` です。補助情報はGAS側で最大12秒間だけ端末セッション別にキャッシュし、その間のYouTubeデータ取得にはキャッシュ済み状態を同梱します。キャッシュがないときにだけ `UrlFetchApp.fetchAll` でCloudflareへの通常リクエストと状態取得3件をまとめて並行処理します。**GASのリクエスト数を減らしつつ、Cloudflareへの状態取得回数の増加も抑えます。**
 
 YouTubeデータを取得しない間は、DM通知と表示モードの状態更新は行いません。メッセージ画面での会話取得は別途継続します。通常APIの失敗を補助情報で隠さず、補助データの取得に失敗しても通常のYouTubeデータを優先します。APIのURLと共有鍵は引き続きGASサーバー内に保持します。
+
+## デジタル暗記ペン（GAS内蔵）
+ホームの広告またはアプリ一覧から `/anki` を開きます。元の公開フロントエンドを `src/anki/original` に固定してバンドルしています（元ソース: Xerox-Pro/XeroxAppv1 digital-anki-pen, f311bd329cff14ea777543ffc21032b213984670）。Vercelへの画面遷移やランタイム取得はありません。教材はGAS画面のIndexedDBに保存され、旧サイトとは保存領域が異なります。必要な教材は元アプリのQR共有で移行してください。
+GASのiframe制約により単独アプリとしてのService Worker/PWAインストールは無効化しています。PDF.js/OCR/QRの依存ライブラリは元と同じ固定バージョンのCDNから取得します。カメラ・光センサーは外側のGAS iframeの権限と端末に依存します。
+Gemma推論とGitHub保存はGASのネイティブRPCに移植。利用時はスクリプトプロパティに `GEMMA_E4B_ENDPOINT`, `GEMMA_E4B_TOKEN`（必要な場合）, `ANKI_GITHUB_TOKEN`, `ANKI_PUBLISH_CODE` を設定してください。GitHub保存先は元の非公開リポジトリのanki-libraryブランチです。既存のVercel環境変数はコピーされません。
