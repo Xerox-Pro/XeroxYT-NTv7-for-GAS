@@ -1,0 +1,141 @@
+'use strict';
+const $=id=>document.getElementById(id);
+let docs=[], chosen='', editing=null, noticeTimer;
+function notice(message){$('notice').textContent=message;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4800)}
+window.saveDoc=async doc=>{doc.id ||= crypto.randomUUID();doc.folder ||= '未分類';doc.updated=Date.now();await write(doc);docs=[doc,...docs.filter(x=>x.id!==doc.id)];draw();return doc};
+function element(tag,cls,value){const node=document.createElement(tag);if(cls)node.className=cls;if(value)node.textContent=value;return node}
+const palettes=[['#c7ddff','#324d88'],['#dfd1fa','#61498f'],['#bcebd8','#286c57']];
+function draw(){
+ const filters=$('filters'),cards=$('cards');filters.replaceChildren();cards.replaceChildren();
+ const names=[...new Set(docs.map(d=>d.folder))];if(!names.includes(chosen))chosen='';
+ $('folders').replaceChildren(...names.map(n=>new Option(n,n)));
+ for(const f of ['',...names]){const btn=element('button',chosen===f?'active':'',f||'すべて');btn.onclick=()=>{chosen=f;draw()};filters.append(btn)}
+ const visible=docs.filter(d=>(!chosen||d.folder===chosen)&&d.title.toLowerCase().includes($('search').value.trim().toLowerCase()));
+ if(!visible.length)cards.append(element('p','',docs.length?'該当する教材がありません。':'教材を取り込んで学習を始めよう。'));
+ for(const d of visible){const card=element('article','card'),open=element('button','opendoc'),cover=element('div','cover'),info=element('div','info');const [bg,fg]=palettes[d.theme||0];cover.style.setProperty('--bg',bg);cover.style.setProperty('--fg',fg);
+ if(d.pdfSource){cover.append(element('strong','','PDF'))}else if(d.cover){cover.append(element('strong','',d.cover))}else{let thumb=new Image();thumb.alt='';thumb.src=d.pages[0].image;cover.append(thumb)}
+ info.append(element('small','',d.folder),element('strong','',d.title),element('small','',d.pages.length+'ページ'+(d.cover?' ・ サンプル':'')));open.append(cover,info);open.onclick=()=>window.editDoc(d).catch(e=>notice(e.message));
+ const more=element('button','more','•••');more.setAttribute('aria-label',d.title+'を整理');more.onclick=()=>{editing=d;$('manage').returnValue='';$('folder').value=d.folder;$('title').value=d.title;$('manage').showModal()};card.append(open,more);cards.append(card)}
+}
+$('manage').addEventListener('close',async()=>{if($('manage').returnValue!=='save'||!editing)return;const t=$('title').value.trim();if(t){await window.saveDoc({...editing,title:t,folder:$('folder').value.trim()||'未分類'});notice('保存しました')}});
+$('search').oninput=draw;
+function view(library){$('hero').hidden=$('actions').hidden=library;$('home').classList.toggle('chosen',!library);$('lib').classList.toggle('chosen',library);window.scrollTo(0,0)}
+$('home').onclick=()=>view(false);$('lib').onclick=()=>view(true);$('help').onclick=()=>$('guide').showModal();$('upload').onclick=()=>$('file').click();document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>b.dataset.action==='upload'?$('file').click():window.createMaterial(b.dataset.action));
+$('file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{notice('教材を読み込み中…');const doc=await window.importDoc(file);await window.saveDoc(doc);notice('教材を保存しました');await window.editDoc(doc)}catch(err){notice(err.message||'読み込みに失敗しました')}};
+async function loadLibrary(){
+ const db=await dbReady;
+ const initialUpdates=new Map([['sample-0',3],['sample-1',2],['sample-2',1]]);
+ docs=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('materials','readwrite'),store=tx.objectStore('materials'),remaining=[];
+   const request=store.openCursor();
+   request.onsuccess=()=>{
+     const cursor=request.result;
+     if(!cursor)return;
+     const doc=cursor.value;
+     if(initialUpdates.has(doc.id)&&doc.updated===initialUpdates.get(doc.id))cursor.delete();
+     else remaining.push(doc);
+     cursor.continue();
+   };
+   tx.oncomplete=()=>resolve(remaining);
+   tx.onabort=()=>reject(tx.error);
+ });
+ docs.sort((a,b)=>b.updated-a.updated);
+ draw();
+}
+loadLibrary().catch(()=>notice('端末の保存領域を開けませんでした'));
+$('removeMaterial').onclick=async()=>{
+ const target=editing;
+ if(!target||!confirm('「'+target.title+'」をこの端末から削除しますか？ 書き込みも削除されます。'))return;
+ try{
+   const db=await dbReady;
+   await new Promise((ok,no)=>{const tx=db.transaction('materials','readwrite');tx.objectStore('materials').delete(target.id);tx.oncomplete=ok;tx.onabort=()=>no(tx.error)});
+   docs=docs.filter(d=>d.id!==target.id);editing=null;$('manage').close('deleted');draw();notice('教材を削除しました');
+ }catch{notice('削除できませんでした。もう一度お試しください。')}
+};
+const pack=$('offlinePack'),offline=$('offlineState');
+pack.disabled=true;
+async function setupOffline(){
+ if(!('serviceWorker' in navigator))throw Error();
+ await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});
+ await navigator.serviceWorker.ready;
+ if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+ const urls=await (await fetch('/offline-assets.json')).json();
+ $('localStatus').textContent='サイト本体を端末に保存済み';
+ const cache=await caches.open('anki-vendor-v1');
+ let busy=false,complete=false;
+ async function prepare(){
+   if(busy||complete)return;
+   busy=true;pack.hidden=true;
+   try{
+     const cached=new Set((await cache.keys()).map(req=>new URL(req.url).pathname));
+     const missing=urls.filter(url=>!cached.has(url));
+     let next=0,done=urls.length-missing.length;
+     const progress=()=>{offline.textContent='オフライン用データを自動保存中 '+done+' / '+urls.length};
+     progress();
+     const results=await Promise.allSettled(Array.from({length:4},async()=>{
+       while(next<missing.length){
+         const response=await fetch(missing[next++]);
+         if(!response.ok)throw Error();
+         done++;progress();
+       }
+     }));
+     if(results.some(result=>result.status==='rejected'))throw Error();
+     complete=true;offline.textContent='オフラインで使用できます（PDF・文字認識を含む）';
+   }catch{
+     offline.textContent='教材の閲覧・編集は準備済みです。追加データは再接続時または次回アクセス時に自動保存します。';
+     pack.hidden=false;
+   }finally{busy=false;pack.disabled=false}
+ }
+ pack.onclick=prepare;
+ window.addEventListener('online',prepare);
+ await prepare();
+}
+setupOffline().catch(()=>{$('localStatus').textContent='端末保存を準備できませんでした';offline.textContent='このブラウザではオフラインの準備ができていません。'});
+
+if(location.hash==='#library')view(true);
+window.addEventListener('pageshow',e=>{if(e.persisted)loadLibrary().catch(()=>notice('教材を読み込めませんでした'))});
+
+const publishDialog=$('publishDialog'),publishForm=$('publishForm'),publishStatus=$('publishStatus');
+let publishTarget;
+$('publishMaterial').onclick=()=>{
+ if(!editing)return;
+ publishTarget=editing;
+ $('manage').close('cancel');
+ publishForm.reset();publishStatus.replaceChildren();
+ $('publishTitle').textContent=publishTarget.title;
+ publishDialog.showModal();
+};
+$('publishCancel').onclick=()=>publishDialog.close();
+publishForm.onsubmit=async event=>{
+ event.preventDefault();
+ const submit=publishForm.querySelector('[type=submit]');
+ if(submit.disabled||!publishTarget)return;
+ submit.disabled=true;publishStatus.textContent='GitHubへ保存中…';
+ try{
+   const {title,folder,pages}=publishTarget;
+   const response=await fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accessCode:$('publishCode').value,material:{title,folder,pages,pdfSource:publishTarget.pdfSource}})});
+   if(response.status===413)throw Error('この教材は一度にアップロードできるサイズを超えています。');
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error);
+   const link=element('a','','GitHubで保存先を開く');
+   link.href=result.url;link.target='_blank';link.rel='noopener noreferrer';
+   publishStatus.replaceChildren('保存しました。 ',link);
+   $('publishCode').value='';
+ }catch(error){publishStatus.textContent=error.message}
+ finally{submit.disabled=false}
+};
+
+let installPrompt;
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ installPrompt=event;
+});
+$('localInstall').onclick=async()=>{
+ if(installPrompt){
+   const prompt=installPrompt;installPrompt=null;
+   await prompt.prompt();
+ }else{
+   $('guide').showModal();
+ }
+ navigator.storage?.persist?.().catch(()=>{});
+};

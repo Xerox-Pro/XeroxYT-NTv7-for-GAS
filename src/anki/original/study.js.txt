@@ -1,0 +1,11 @@
+'use strict';
+window.saveDoc=async doc=>{doc.updated=Date.now();await write(doc);return doc};
+(async()=>{
+ const db=await dbReady,id=new URLSearchParams(location.search).get('id');
+ if(!id)throw Error();
+ const doc=await new Promise((ok,no)=>{const req=db.transaction('materials').objectStore('materials').get(id);req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)});
+ if(!doc)throw Error();
+ document.title=doc.title+'｜デジタル暗記ペン';
+ await window.renderMaterial(doc);
+ document.getElementById('loading').remove();
+})().catch(()=>{document.querySelector('#loading p').textContent='この端末で教材を開けませんでした。'});

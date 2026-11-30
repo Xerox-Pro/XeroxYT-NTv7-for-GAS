@@ -1,0 +1,132 @@
+'use strict';
+const qrLibraries={};
+function qrLoad(name,path){
+  return qrLibraries[name] ||= new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=(navigator.serviceWorker?.controller?'/vendor':'https://cdn.jsdelivr.net')+path;
+    script.onload=()=>resolve(window[name]);
+    script.onerror=()=>{delete qrLibraries[name];script.remove();reject(Error('QR機能を読み込めませんでした。'))};
+    document.head.append(script);
+  });
+}
+function qrDialog(title){
+  const dialog=document.createElement('dialog');dialog.className='qr-dialog';
+  const heading=element('h2','',title),close=element('button','qr-close','閉じる');
+  close.onclick=()=>dialog.close();
+  dialog.append(heading,close);document.body.append(dialog);dialog.showModal();
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  return dialog;
+}
+const qrChunkSize=900;
+function qrEncode(bytes){
+  let binary='';
+  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(binary);
+}
+async function qrPack(materials){
+  const raw=new Blob([JSON.stringify(materials)]);
+  if(!window.CompressionStream)return 'J'+qrEncode(new Uint8Array(await raw.arrayBuffer()));
+  const stream=raw.stream().pipeThrough(new CompressionStream('gzip'));
+  return 'G'+qrEncode(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+async function qrUnpack(chunks,total){
+  const format=chunks.get(0)?.[0];
+  if(format!=='G'&&format!=='J')throw Error('共有データの形式が違います。');
+  let index=0,carry='';
+  const stream=new ReadableStream({
+    pull(controller){
+      const part=chunks.get(index);
+      const encoded=carry+(index===0?part.slice(1):part);
+      chunks.delete(index++);
+      const end=index===total?encoded.length:encoded.length-encoded.length%4;
+      carry=encoded.slice(end);
+      controller.enqueue(Uint8Array.from(atob(encoded.slice(0,end)),ch=>ch.charCodeAt(0)));
+      if(index===total)controller.close();
+    }
+  });
+  const decoded=format==='G'?stream.pipeThrough(new DecompressionStream('gzip')):stream;
+  const value=await new Response(decoded).json();
+  const validPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+  const validStroke=s=>s&&['red','green'].includes(s.color)&&Number.isFinite(s.width)&&s.width>0&&s.width<=400&&Array.isArray(s.points)&&s.points.length>0&&s.points.every(validPoint);
+  const validPage=(p,pdf)=>p&&(pdf||typeof p.image==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/u.test(p.image))&&Array.isArray(p.strokes)&&p.strokes.every(validStroke);
+  if(!Array.isArray(value)||!value.length||!value.every(d=>d&&typeof d.title==='string'&&Array.isArray(d.pages)&&d.pages.length&&d.pages.every(p=>validPage(p,typeof d.pdfSource==='string'&&/^data:application\/pdf;base64,[A-Za-z0-9+/]+=*$/u.test(d.pdfSource)))))throw Error('暗記ペンの教材として読み込めません。');
+  return value.map(d=>({id:crypto.randomUUID(),title:d.title.slice(0,120)||'共有教材',folder:typeof d.folder==='string'?d.folder.slice(0,60):'共有教材',pages:d.pages,...(typeof d.pdfSource==='string'&&d.pdfSource.startsWith('data:application/pdf;base64,')?{pdfSource:d.pdfSource}:{}),updated:Date.now()}));
+}
+document.getElementById('qr-send').onclick=()=>{
+  const dialog=qrDialog('QRで教材を共有'), selection=element('div','qr-selection'), status=element('p','qr-status'), start=element('button','','共有を開始');
+  const items=docs.map(doc=>{
+    const label=element('label'), input=document.createElement('input');input.type='checkbox';
+    label.append(input,document.createTextNode(doc.title));selection.append(label);return {doc,input};
+  });
+  status.textContent=items.length?'共有する教材を選んでください。':'共有できる教材がありません。';
+  start.disabled=!items.length;dialog.append(selection,start,status);
+  let timer=0;
+  dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
+  start.onclick=async()=>{
+    const selected=items.filter(item=>item.input.checked).map(({doc})=>({title:doc.title,folder:doc.folder,pages:doc.pages,pdfSource:doc.pdfSource}));
+    if(!selected.length){status.textContent='教材を1つ以上選んでください。';return}
+    start.disabled=true;status.textContent='QRコードを準備中…';
+    try{
+      const [payload,makeQR]=await Promise.all([qrPack(selected),qrLoad('qrcode','/npm/qrcode-generator@1.4.4/qrcode.js')]);
+      if(!dialog.open)return;
+      const total=Math.ceil(payload.length/qrChunkSize);
+      const id=crypto.randomUUID().slice(0,8), picture=element('img','qr-code');picture.alt='教材共有QRコード';
+      const instruction=element('p','','受信側で「QRを読み取る」を開き、コードが集まるまでカメラを向けてください。');
+      selection.replaceWith(instruction,picture);start.remove();
+      let i=0;
+      function frame(){
+        const qr=makeQR(0,'L');qr.addData((total<=1200?'ANK1':'ANK2')+':'+id+':'+i+':'+total+':'+payload.slice(i*qrChunkSize,(i+1)*qrChunkSize));qr.make();
+        picture.src=qr.createDataURL(5,20);status.textContent='送信中 '+(i+1)+' / '+total+' · 繰り返し表示';i=(i+1)%total;
+      }
+      frame();if(total>1)timer=setInterval(frame,550);
+    }catch(e){status.textContent=e.message;start.disabled=false}
+  };
+};
+document.getElementById('qr-receive').onclick=()=>{
+  const dialog=qrDialog('QRで教材を受け取る'), view=element('div','qr-view'), video=element('video'), beam=element('span','qr-beam'), status=element('p','qr-status','カメラの許可を待っています…'), progress=element('progress');
+  status.setAttribute('role','status');progress.value=0;video.muted=true;video.playsInline=true;
+  view.append(video,beam);dialog.append(view,progress,status);
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}), chunks=new Map();
+  let stream,timer=0,id,total;
+  function stop(){clearInterval(timer);stream?.getTracks().forEach(track=>track.stop());video.srcObject=null;beam.hidden=true}
+  const hide=()=>{if(document.hidden)dialog.close()};
+  document.addEventListener('visibilitychange',hide);
+  dialog.addEventListener('close',()=>{stop();document.removeEventListener('visibilitychange',hide)},{once:true});
+  async function start(){
+    try{
+      const scanLibrary=qrLoad('jsQR','/npm/jsqr@1.4.0/dist/jsQR.js');
+      scanLibrary.catch(()=>{});
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      if(!dialog.open){stop();return}
+      video.srcObject=stream;await video.play();const scan=await scanLibrary;if(!dialog.open)return;
+      status.textContent='相手のQRコードにカメラを向けてください。';
+      timer=setInterval(async()=>{
+        if(video.readyState<2)return;
+        const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight));
+        canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+        ctx.drawImage(video,0,0,canvas.width,canvas.height);
+        const qr=scan(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'});
+        const match=qr?.data.match(/^ANK[12]:([a-f0-9]{8}):(\d{1,16}):(\d{1,16}):([GJA-Za-z0-9+/=]{1,900})$/);
+        if(!match)return;
+        const [,incoming,index,count,chunk]=match,n=Number(index),max=Number(count);
+        if(!Number.isSafeInteger(max)||max<1||!Number.isSafeInteger(n)||n>=max||id&&(incoming!==id||max!==total)||chunks.has(n))return;
+        id=incoming;total=max;chunks.set(n,chunk);progress.max=total;progress.value=chunks.size;
+        status.textContent='読み取り中 '+chunks.size+' / '+total;
+        view.classList.remove('qr-hit');void view.offsetWidth;view.classList.add('qr-hit');
+        if(chunks.size!==total)return;
+        stop();status.textContent='教材を復元中…';
+        try{
+          const materials=await qrUnpack(chunks,total);
+          if(!dialog.open)return;
+          const db=await dbReady;
+          await new Promise((resolve,reject)=>{
+            const tx=db.transaction('materials','readwrite'),store=tx.objectStore('materials');
+            materials.forEach(doc=>store.add(doc));tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+          });
+          await loadLibrary();status.textContent=materials.length+'件の教材をライブラリに追加しました。';
+        }catch(error){status.textContent=error.message||'教材を取り込めませんでした。'}
+      },140);
+    }catch(error){stop();if(dialog.open)status.textContent=error.name==='NotAllowedError'?'ブラウザでカメラを許可し、開き直してください。':'カメラを開始できませんでした。'}
+  }
+  start();
+};

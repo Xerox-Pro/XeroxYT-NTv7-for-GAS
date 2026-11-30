@@ -1,0 +1,6 @@
+const dbReady=new Promise((resolve,reject)=>{
+ const req=indexedDB.open('digital-anki-pen',1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('materials',{keyPath:'id'});
+ req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+});
+async function write(doc){const db=await dbReady;await new Promise((ok,no)=>{const t=db.transaction('materials','readwrite');t.objectStore('materials').put(doc);t.oncomplete=ok;t.onabort=()=>no(t.error);t.onerror=()=>no(t.error)})}

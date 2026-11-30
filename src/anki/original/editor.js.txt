@@ -1,0 +1,623 @@
+(() => {
+  'use strict';
+  const pdfBase = () => (navigator.serviceWorker?.controller ? location.origin+'/vendor' : 'https://cdn.jsdelivr.net')+'/npm/pdfjs-dist@4.10.38/';
+  let pdfReady;
+  function loadPdf() {
+    if (!pdfReady) pdfReady = import(pdfBase()+'legacy/build/pdf.min.mjs').then(lib=>{
+      lib.GlobalWorkerOptions.workerSrc=pdfBase()+'legacy/build/pdf.worker.min.mjs';
+      return lib;
+    }).catch(()=>{pdfReady=null;throw new Error('PDF読み込み機能を取得できません。ブラウザの更新とネット接続を確認してください。')});
+    return pdfReady;
+  }
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('画像を開けません。JPEG・PNG形式の画像で試してください。'));
+      img.src = url;
+    });
+  }
+  function canvasAt(width, height) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(width));
+    c.height = Math.max(1, Math.round(height));
+    return c;
+  }
+  async function openPdf(buffer){
+    const lib=await loadPdf();
+    return lib.getDocument({data:new Uint8Array(buffer),cMapUrl:pdfBase()+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfBase()+'standard_fonts/',isEvalSupported:false}).promise;
+  }
+  async function openSource(doc){
+    return doc.pdfSource?openPdf(await (await fetch(doc.pdfSource)).arrayBuffer()):null;
+  }
+  function pdfViewport(page){
+    const view=page.getViewport({scale:1});
+    return page.getViewport({scale:Math.min(3,2400/Math.max(view.width,view.height))});
+  }
+  async function restorePdfPens(pdf,pages){
+    const metadata=(await pdf.getMetadata()).info.Custom?.AnkiPenV1;
+    if(typeof metadata!=='string')return;
+    try{
+      const saved=JSON.parse(metadata);
+      if(!Array.isArray(saved)||saved.length!==pages.length)return;
+      for(const [i,entry] of saved.entries()){
+        if(!entry||!Array.isArray(entry.strokes)||!entry.strokes.length||
+          ![entry.width,entry.height].every(n=>Number.isFinite(n)&&n>0))continue;
+        const viewport=pdfViewport(await pdf.getPage(i+1));
+        const sx=Math.round(viewport.width)/entry.width,sy=Math.round(viewport.height)/entry.height;
+        pages[i].strokes=entry.strokes.filter(s=>s&&['red','green'].includes(s.color)&&
+          Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&
+          s.points.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y))).map(s=>({
+            color:s.color,width:s.width*Math.sqrt(sx*sy),points:s.points.map(p=>({x:p.x*sx,y:p.y*sy}))
+          }));
+      }
+    }catch{
+      // A damaged optional annotation record must not prevent opening the PDF.
+    }
+  }
+  async function pdfBackgroundLayers(pdf){
+    const config=await pdf.getOptionalContentConfig();
+    for(const [id,layer] of Object.entries(config.getGroups()||{})){
+      if(layer.name==='Digital Anki Pen V2')config.setVisibility(id,false);
+    }
+    return config;
+  }
+  async function pageImage(doc,index,pdf){
+    if(!pdf)return loadImage(doc.pages[index].image);
+    const page=await pdf.getPage(index+1);
+    const viewport=pdfViewport(page);
+    const canvas=canvasAt(viewport.width,viewport.height);
+    try{await page.render({canvasContext:canvas.getContext('2d'),viewport,optionalContentConfigPromise:pdfBackgroundLayers(pdf)}).promise;return canvas}
+    finally{page.cleanup()}
+  }
+  async function importDoc(file) {
+    const pages = [];
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      const pdfSource=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve('data:application/pdf;base64,'+reader.result.split(',')[1]);
+        reader.onerror=()=>reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const pdf=await openPdf(await file.arrayBuffer());
+      try{
+        const pages=Array.from({length:pdf.numPages},()=>({strokes:[]}));
+        await restorePdfPens(pdf,pages);
+        return {title:file.name.replace(/\.pdf$/i,''),pdfSource,pages};
+      }finally{await pdf.destroy()}
+    } else {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await loadImage(url);
+        const scale = Math.min(1,2200/Math.max(img.width,img.height));
+        const c = canvasAt(img.width*scale,img.height*scale);
+        const g = c.getContext('2d');
+        g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+        pages.push({image:c.toDataURL('image/jpeg',0.92),strokes:[]});
+        c.width=c.height=1;
+      } finally { URL.revokeObjectURL(url); }
+    }
+    return {title:file.name.replace(/\.[^.]+$/,''),pages};
+  }
+  function drawStroke(g, s, sheet, light=0) {
+    if (!s.points?.length) return;
+    g.save();
+    const hidden = sheet === 'both' || (sheet !== 'none' && sheet !== s.color);
+    g.lineWidth = Number(s.width)+(hidden?Math.max(6,s.width*.24):0);
+    g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = g.fillStyle = hidden ? '#000' : s.color === 'green' ? '#1cc17a' : '#fe4c65';
+    g.globalAlpha = hidden ? 1 : .43;
+    g.beginPath();
+    const [first] = s.points;
+    if(s.points.every(p => p.x === first.x && p.y === first.y)) {
+      g.arc(first.x,first.y,g.lineWidth/2,0,Math.PI*2); g.fill();
+    } else {
+      g.moveTo(first.x,first.y);
+      s.points.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.stroke();
+    }
+    if(!hidden && light>0 && s.points.length>1){
+      g.strokeStyle='#fff'; g.globalAlpha=.20*light; g.lineWidth=Math.max(1,s.width*.12);
+      g.beginPath(); const dy=s.width*.24;
+      g.moveTo(first.x,first.y-dy);
+      s.points.slice(1).forEach(p=>g.lineTo(p.x,p.y-dy));g.stroke();
+    }
+    g.restore();
+  }
+  function paint(g,img,strokes,sheet,live,light=0,progress=1,placement=null,reflection=null) {
+    g.fillStyle='#fff'; g.fillRect(0,0,g.canvas.width,g.canvas.height); g.drawImage(img,0,0);
+    const all = live ? [...strokes,live] : strokes;
+    all.forEach(s=>drawStroke(g,s,'none',light));
+    if(sheet==='none')return;
+    const w=g.canvas.width,h=g.canvas.height;
+    const x=placement?placement.x*w:0,y=placement?placement.y*h:0;
+    const sw=placement?placement.w*w:w,sh=placement?placement.h*h:h;
+    g.save();g.beginPath();g.rect(x,y,sw,sh);g.clip();
+    g.fillStyle='#fff';g.fillRect(x,y,sw,sh);g.drawImage(img,0,0);
+    g.globalCompositeOperation='multiply';
+    const tint=sheet==='green'?'0,133,63':sheet==='red'?'188,0,32':'88,46,95';
+    g.fillStyle='rgba('+tint+',0.78)';g.fillRect(x,y,sw,sh);g.globalCompositeOperation='source-over';
+    const edge=g.createLinearGradient(x,y,x,y+sh);
+    edge.addColorStop(0,'#fff5');edge.addColorStop(.018,'#fff0');edge.addColorStop(.98,'#0000');edge.addColorStop(1,'#2008');
+    g.fillStyle=edge;g.fillRect(x,y,sw,sh);
+    if(light>0){
+      const px=reflection?reflection.x:.33+(Math.sin(x/w*2+y/h)*.13+(progress-1)*.12);
+      const py=reflection?reflection.y:.26;
+      const power=light*(reflection?reflection.level:1);
+      g.save();
+      g.translate(x+px*sw,y+py*sh);g.rotate(-.28);
+      g.scale(Math.max(1,sw*.57),Math.max(1,sh*.38));
+      const gloss=g.createRadialGradient(0,0,0,0,0,1);
+      gloss.addColorStop(0,'rgba(255,255,248,'+(.62*power)+')');
+      gloss.addColorStop(.22,'rgba(255,248,237,'+(.29*power)+')');
+      gloss.addColorStop(1,'rgba(255,248,237,0)');
+      g.fillStyle=gloss;g.fillRect(-1,-1,2,2);
+      g.restore();
+    }
+    all.filter(s=>sheet==='both'||s.color!==sheet).forEach(s=>drawStroke(g,s,sheet,0));
+    g.restore();
+  }
+  // Keep the page artwork and restorable pen strokes separate.
+  async function exportPdf(doc) {
+    const pdf=await openSource(doc);
+    try{
+    const bytes = new TextEncoder(), chunks=[], offsets=[0];
+    let size=0;
+    function add(x){ const b=typeof x==='string'?bytes.encode(x):x; chunks.push(b); size+=b.length; }
+    function object(n, x){ offsets[n]=size; add(n+' 0 obj\n'); add(x); }
+    const count=doc.pages.length, annotations=[];
+    const info=3+count*3,layer=info+1;
+    add('%PDF-1.5\n');
+    object(1,'<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs ['+layer+' 0 R] /D << /BaseState /ON /Order ['+layer+' 0 R] >> >> >>\nendobj\n');
+    object(2,'<< /Type /Pages /Count '+count+' /Kids ['+doc.pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>\nendobj\n');
+    for(let i=0;i<count;i++){
+      const p=doc.pages[i], img=await pageImage(doc,i,pdf), c=canvasAt(img.width,img.height);
+      const context=c.getContext('2d');
+      context.fillStyle='#fff';context.fillRect(0,0,c.width,c.height);context.drawImage(img,0,0);
+      annotations.push({width:c.width,height:c.height,strokes:(p.strokes||[]).map(({color,width,points})=>({color,width,points:points.map(({x,y})=>({x,y}))}))});
+      if(pdf)img.width=img.height=1;
+      const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('PDFの生成に失敗しました。')),'image/jpeg',.95));
+      const data=new Uint8Array(await blob.arrayBuffer()), id=3+i*3, w=c.width, h=c.height;
+      const factor=842/Math.max(w,h), pw=(w*factor).toFixed(2), ph=(h*factor).toFixed(2);
+      object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im '+(id+1)+' 0 R >> /Properties << /Pens '+layer+' 0 R >> /ExtGState << /Ink << /CA .43 /ca .43 >> >> >> /Contents '+(id+2)+' 0 R >>\nendobj\n');
+      object(id+1,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+data.length+' >>\nstream\n');
+      add(data);add('\nendstream\nendobj\n');
+      const number=n=>n.toFixed(4);
+      const marks=(p.strokes||[]).filter(s=>s.points?.length).map(s=>{
+        const ink=s.color==='green'?'.11 .76 .48':'1 .30 .40';
+        const at=point=>number(point.x)+' '+number(h-point.y);
+        const [first,...rest]=s.points;
+        const next=rest.length?rest.map(point=>at(point)+' l').join(' '):at({x:first.x+.001,y:first.y})+' l';
+        return ink+' RG '+number(Number(s.width))+' w '+at(first)+' m '+next+' S';
+      }).join('\n');
+      const cmd='q '+pw+' 0 0 '+ph+' 0 0 cm /Im Do Q\n/OC /Pens BDC\nq '+number(pw/w)+' 0 0 '+number(ph/h)+' 0 0 cm /Ink gs 1 J 1 j\n'+marks+'\nQ\nEMC\n';
+      object(id+2,'<< /Length '+cmd.length+' >>\nstream\n'+cmd+'endstream\nendobj\n');
+      c.width=c.height=1;
+    }
+    object(layer,'<< /Type /OCG /Name (Digital Anki Pen V2) >>\nendobj\n');
+    object(info,'<< /AnkiPenV1 ('+JSON.stringify(annotations)+') >>\nendobj\n');
+    const start=size;
+    add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+    offsets.slice(1).forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
+    add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R /Info '+info+' 0 R >>\nstartxref\n'+start+'\n%%EOF');
+    const url=URL.createObjectURL(new Blob(chunks,{type:'application/pdf'}));
+    const a=document.createElement('a'); a.href=url; a.download=doc.title+'・暗記用'+'.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),120000);
+    }finally{await pdf?.destroy()}
+  }
+  const style=document.createElement('style');
+  style.textContent=`
+  #pen-editor{position:fixed;inset:0;box-sizing:border-box;width:min(1180px,98vw);max-width:none;height:min(940px,96vh);max-height:none;margin:auto;padding:0;border:2px solid #252b29;border-radius:24px;color:#202a26;background:#f9f8f2;box-shadow:6px 6px 0 #1c302c;font:500 16px/1.45 system-ui,sans-serif;}
+  #pen-editor::backdrop{background:#16251dc4}#pen-editor[open]{display:flex;flex-flow:column}
+  #pen-editor *{box-sizing:border-box}#pen-editor h2{font-size:clamp(18px,3vw,26px);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #pen-editor header,#pen-editor footer,.pe-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:#fffef8;position:static;width:auto;height:auto;color:inherit;border-radius:0}
+  #pen-editor header{flex-wrap:nowrap;border-bottom:2px solid #28322e}#pen-editor header h2{flex:1}
+  #pen-editor button,#pen-editor select{position:static;min-height:38px;background:#fff;color:#25322c;border:1.5px solid #28322e;border-radius:10px;padding:6px 11px;font:inherit;font-weight:700;cursor:pointer}
+  #pen-editor button:disabled{opacity:.4;cursor:default}#pen-editor button[aria-pressed=true]{background:#ffe68a;box-shadow:2px 2px #22352d}
+  #pen-editor [data-id=red]{color:#a32240}#pen-editor [data-id=green]{color:#15764b}#pen-editor [data-id=save]{background:#c6efb6}
+  #pen-editor input{accent-color:#19734d}#pen-editor input[type=range]{max-width:85px;width:12vw}#pen-editor input[type=number]{width:53px;border:1px solid #627269;border-radius:6px;padding:5px;font:inherit}
+  .pe-tools{border-bottom:1px solid #b5c2b7;font-size:14px}.pe-tools label{display:inline-flex;align-items:center;gap:5px}.pe-stage{flex:1;min-height:0;overflow:auto;background-color:#e6eadf;background-image:radial-gradient(#bec7b9 1px,transparent 1px);background-size:14px 14px;padding:24px}
+  .pe-paper{display:block;width:100%;max-width:850px;height:auto;margin:0 auto;background:white;box-shadow:0 3px 16px #15251b36;touch-action:none;cursor:crosshair}
+  .pe-stack{position:relative;width:100%;max-width:850px;margin:auto;overflow:hidden}.pe-film{position:absolute;touch-action:none;cursor:grab;border:1px solid #3600128c;box-shadow:2px 3px 5px #30101f44;background:transparent}.pe-film:active{cursor:grabbing}.pe-film:focus-visible{outline:3px dashed #fff;outline-offset:-5px}
+  #pen-editor footer{justify-content:center;border-top:1px solid #acb8aa;font-size:14px}.pe-state{margin-right:auto}.pe-error{color:#a32436}#pen-editor [hidden]{display:none!important}
+  .pe-light{position:relative}.pe-light summary{cursor:pointer;font-weight:bold;padding:6px}.pe-light>div{position:absolute;z-index:2;right:0;top:100%;width:210px;display:grid;gap:8px;background:#fffef8;border:1.5px solid #28322e;padding:12px;border-radius:12px;box-shadow:2px 3px #293f32}.pe-light small{font-size:13px}
+  @media(max-width:650px){.pe-light>div{position:fixed;left:10px;right:10px;top:auto;width:auto}#pen-editor{width:100%;height:100%;height:100dvh;border:0;border-radius:0}#pen-editor header,.pe-tools,#pen-editor footer{padding:8px;gap:6px}#pen-editor button,#pen-editor select{min-height:36px;padding:4px 8px;font-size:14px}.pe-stage{padding:9px}.pe-tools{font-size:13px}#pen-editor footer .pe-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pen-editor footer{justify-content:space-between}#pen-editor footer button{font-size:13px;padding:4px 6px}}
+  #pen-editor.pe-collapsed footer{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:14px;border:0;background:transparent;padding:0}
+  #pen-editor.pe-collapsed footer>:not([data-id=toggle]){display:none}
+  #pen-editor.pe-collapsed [data-id=toggle]{min-height:44px;padding:7px 16px;box-shadow:1px 2px 6px #2223}
+  #pen-editor header h2{min-width:0}#pen-editor .pe-stage{overscroll-behavior:contain;touch-action:none}
+  @media(max-height:550px){#pen-editor{height:100vh;height:100dvh;max-height:100%;width:100%;border-radius:0}
+  #pen-editor .pe-tools{flex-wrap:nowrap;overflow-x:auto;padding:5px 9px}.pe-tools>*{flex-shrink:0}
+  .pe-light>div{position:fixed;top:auto;right:8px;left:auto;width:210px}
+  #pen-editor header,#pen-editor footer{padding:4px 8px}.pe-stage{padding:6px}}
+  #pen-editor .pe-stack{width:calc(100% * var(--zoom,1));max-width:calc(850px * var(--zoom,1))}
+  #pen-editor .pe-paper{max-width:none}
+  @media(pointer:coarse){#pen-editor button,#pen-editor select{min-height:44px}#pen-editor .pe-stage{padding:8px}}
+  body.study-page{margin:0;overflow:hidden}body.study-page #pen-editor header,body.study-page #pen-editor footer,body.study-page .pe-tools{flex-shrink:0}body.study-page #pen-editor{display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}
+  .pe-view{touch-action:none;position:relative;display:flex;flex:1;min-height:0}.pe-view .pe-stage{min-width:0}.pe-overlay{position:absolute;inset:0;overflow:hidden;pointer-events:none}.pe-overlay .pe-film{pointer-events:auto}.pe-film{box-sizing:border-box}
+  @media(min-width:760px){#pen-editor header,.pe-tools,#pen-editor footer{padding:8px 18px}.pe-tools{column-gap:8px;row-gap:6px}#pen-editor footer{justify-content:flex-end}}
+  .pe-grip{display:none;position:absolute;width:min(38px,46%);height:min(38px,46%);transform:translate(-50%,-50%);touch-action:none}
+  .pe-resizing .pe-grip{display:grid;place-items:center}
+  .pe-grip::after{content:'';width:11px;height:11px;border:1px solid #48243a;border-radius:50%;background:white;pointer-events:none}
+  .pe-grip[data-edge^=n]{top:0}.pe-grip[data-edge^=s]{top:100%}
+  .pe-grip[data-edge$=w]{left:0}.pe-grip[data-edge$=e]{left:100%}
+  .pe-grip[data-edge=n],.pe-grip[data-edge=s]{left:50%;cursor:ns-resize}
+  .pe-grip[data-edge=w],.pe-grip[data-edge=e]{top:50%;cursor:ew-resize}
+  .pe-grip[data-edge=nw],.pe-grip[data-edge=se]{cursor:nwse-resize}
+  .pe-grip[data-edge=ne],.pe-grip[data-edge=sw]{cursor:nesw-resize}
+  `;
+  document.head.append(style);
+  // Keep completed bends fixed and straighten the part still under the pen.
+  function followRuler(points, samples, tip, tolerance){
+    const start=samples[0],dx=tip.x-start.x,dy=tip.y-start.y,length=dx*dx+dy*dy;
+    let bend=0,maxError=tolerance*tolerance;
+    for(let i=1;i<samples.length;i++){
+      const p=samples[i];
+      const t=length?Math.max(0,Math.min(1,((p.x-start.x)*dx+(p.y-start.y)*dy)/length)):0;
+      const error=(p.x-start.x-t*dx)**2+(p.y-start.y-t*dy)**2;
+      if(error>maxError){maxError=error;bend=i}
+    }
+    if(bend){
+      points[points.length-1]=samples[bend];points.push(tip);
+      samples.splice(0,bend);
+    }else if(points.length===1)points.push(tip);
+    else points[points.length-1]=tip;
+    const last=samples[samples.length-1];
+    if(Math.hypot(last.x-tip.x,last.y-tip.y)>=tolerance/2)samples.push(tip);
+  }
+  async function editDoc(doc, study=false){
+    if(!doc.pages?.length) throw new Error('この教材にはページがありません。');
+    if(document.getElementById('pen-editor'))return;
+    const d=document.createElement('main'); d.id='pen-editor';d.classList.add('pe-collapsed');d.setAttribute('aria-labelledby','pe-title');
+    d.innerHTML=`<header hidden><h2 id="pe-title"></h2><button data-id="pdf">暗記用PDF出力</button></header>
+    <div class="pe-tools" id="pe-toolbox" hidden><button data-id="navigate">操作</button><button data-id="smaller" aria-label="教材を縮小">−</button><button data-id="fit" title="ページ幅に戻す">100%</button><button data-id="larger" aria-label="教材を拡大">＋</button><button data-id="red">● 赤ペン</button><button data-id="green">● 緑ペン</button><label>太さ <input data-id="width" type="range" min="3" max="120" value="32"><output>32</output></label>
+    <button data-id="ruler" title="描いた方向に合わせて線を補正">自動定規</button>
+    <button data-id="undo" title="最後の線を取り消す">元に戻す</button><button data-id="redo" title="線を復元する">やり直す</button>
+    <label>シート<select data-id="sheet"><option value="none">シートなし</option><option value="red">赤シート</option><option value="green">緑シート</option><option value="both">両色を黒塗り</option></select></label>
+    <button data-id="resize" hidden aria-pressed="false">サイズ変更</button><details class="pe-light"><summary>光の設定</summary><div><label>反射の強さ <input data-id="light" type="range" min="0" max="100" value="35"></label>
+    <button data-id="sensor">照度センサーの利用を許可</button><small data-id="lux" aria-live="polite">手動調整</small><button data-id="camera">カメラで反射を再現</button><small data-id="cameraState" role="status">前面カメラで光源を検出します。映像は保存・送信されません。</small></div></details></div>
+    <div class="pe-view"><div class="pe-stage"><div class="pe-stack"><canvas class="pe-paper" aria-label="教材の書き込み面"></canvas></div></div><div class="pe-overlay"><div class="pe-film" hidden tabindex="0" role="group" aria-label="暗記シート。内側をドラッグまたは矢印キーで移動"></div></div></div>
+    <footer><button data-id="toggle" aria-expanded="false" aria-controls="pe-toolbox">ツール</button><span class="pe-state" role="status"></span><button data-id="prev">前のページ</button><b data-id="counter"></b><button data-id="next">次のページ</button><button data-id="save">保存してライブラリへ</button></footer>`;
+    document.body.append(d);
+    const el=id=>d.querySelector('[data-id="'+id+'"]');
+    const wide=matchMedia('(min-width: 760px), (min-width: 640px) and (pointer: fine)');
+    function setTools(open){
+      open=open||wide.matches;
+      el('toggle').hidden=wide.matches;
+      d.classList.toggle('pe-collapsed',!open);
+      d.querySelector('header').hidden=!open;
+      el('toggle').setAttribute('aria-expanded',String(open));
+      el('toggle').textContent=open?'ツールを閉じる':'ツール';
+      d.querySelector('.pe-tools').hidden=!open;
+      if(!open){resizing=false;render()}
+      if(!open)d.querySelector('.pe-light').open=false;
+    }
+    el('toggle').onclick=()=>setTools(el('toggle').getAttribute('aria-expanded')!=='true');
+    d.querySelector('h2').textContent=doc.title;
+    const c=d.querySelector('canvas'), g=c.getContext('2d'), status=d.querySelector('.pe-state'), redo=new Map();
+    let index=0, img=null, color=null, ruler=false, active=null, pointer=null, generation=0, saving=Promise.resolve(), saved=true, version=0, timer=null, closing=false;
+    const state=(msg,bad=false)=>{status.textContent=msg;status.classList.toggle('pe-error',bad)};
+    const err=e=>state(e.message||String(e),true);
+    let sensor=null;
+    function stopSensor(){
+      if(sensor){sensor.onreading=null;sensor.onerror=null;sensor.stop();sensor=null}
+      el('sensor').textContent='照度センサーの利用を許可';el('light').disabled=false;
+    }
+    if(!('AmbientLightSensor' in window)){el('sensor').disabled=true;el('lux').textContent='このブラウザでは照度センサーの許可画面は出ません。カメラまたは手動で反射を調整できます。'}
+    el('sensor').onclick=async()=>{
+      if(sensor){stopSensor();el('lux').textContent='手動調整';return}
+      try{
+        el('sensor').disabled=true;
+        const permission=await navigator.permissions?.query({name:'ambient-light-sensor'}).catch(()=>null);
+        el('sensor').disabled=false;
+        if(permission?.state==='denied'){el('lux').textContent='照度センサーの利用が拒否されています。ブラウザのサイト設定を確認してください。';return}
+        if(!d.isConnected)return;
+        sensor=new window.AmbientLightSensor({frequency:1});
+        sensor.onreading=()=>{
+          const lux=sensor.illuminance;
+          if(!Number.isFinite(lux)||lux<0)return;
+          el('light').value=Math.min(100,Math.log10(1+lux)*25);el('lux').textContent=Math.round(lux)+' lx';render();
+        };
+        sensor.onerror=e=>{stopSensor();el('lux').textContent=e.error?.name==='NotAllowedError'?'許可されませんでした。手動で調整できます。':'照度を取得できません。手動で調整できます'};
+        sensor.start();el('sensor').textContent='センサーを停止';el('light').disabled=true;el('lux').textContent='照度を取得中…';
+      }catch(e){stopSensor();el('lux').textContent='照度を取得できません。手動で調整できます'}
+    };
+    window.addEventListener('pagehide',stopSensor,{once:true});
+    el('light').oninput=()=>render();
+    const lightLevel=()=>Number(el('light').value)/100;
+    let camera=null, cameraTimer=0, cameraRequest=0, reflection=null, reflectionTarget=null, reflectionFrame=0, lastReflection=0;
+    const cameraButton=el('camera'), cameraState=el('cameraState');
+    const video=document.createElement('video');
+    video.muted=true;video.playsInline=true;
+    video.setAttribute('aria-hidden','true');
+    video.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+    d.append(video);
+    const lightSample=canvasAt(48,32);
+    const sampleContext=lightSample.getContext('2d',{willReadFrequently:true});
+    function stopCamera(){
+      cameraRequest++;
+      clearInterval(cameraTimer);cancelAnimationFrame(reflectionFrame);reflectionFrame=0;lastReflection=0;reflectionTarget=null;
+      camera?.getTracks().forEach(track=>track.stop());
+      camera=null;video.srcObject=null;reflection=null;
+      cameraButton.disabled=!navigator.mediaDevices?.getUserMedia;
+      cameraButton.textContent='カメラで反射を再現';
+      cameraState.textContent=cameraButton.disabled?'このブラウザではカメラを使用できません。':'前面カメラで光源を検出します。映像は保存・送信されません。';
+    }
+    function sampleLight(){
+      if(video.readyState<2||el('sheet').value==='none')return;
+      sampleContext.drawImage(video,0,0,48,32);
+      const pixels=sampleContext.getImageData(0,0,48,32).data;
+      let sum=0,sx=0,sy=0,weight=0;
+      for(let i=0;i<pixels.length;i+=4){
+        const brightness=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
+        const highlight=Math.max(0,brightness-.45)**4;
+        sum+=brightness;weight+=highlight;
+        sx+=(47-(i/4)%48)*highlight;sy+=Math.floor(i/192)*highlight;
+      }
+      const next={x:weight?sx/(weight*47):.5,y:weight?sy/(weight*31):.35,level:Math.min(1,sum/1536*.8+weight/1536*22)};
+      reflectionTarget=next;
+      if(!reflectionFrame)reflectionFrame=requestAnimationFrame(animateReflection);
+    }
+    function animateReflection(now){
+      reflectionFrame=0;
+      if(!reflectionTarget||!camera||el('sheet').value==='none'){lastReflection=0;return}
+      const alpha=1-Math.exp(-Math.min(50,lastReflection?now-lastReflection:16)/145);
+      lastReflection=now;
+      reflection ||= {...reflectionTarget,level:0};
+      let remaining=0;
+      for(const key of ['x','y','level']){
+        reflection[key]+=(reflectionTarget[key]-reflection[key])*alpha;
+        remaining=Math.max(remaining,Math.abs(reflectionTarget[key]-reflection[key]));
+      }
+      render();
+      if(remaining>.003)reflectionFrame=requestAnimationFrame(animateReflection);
+      else lastReflection=0;
+    }
+    stopCamera();
+    cameraButton.onclick=async()=>{
+      if(camera){stopCamera();render();return}
+      const request=++cameraRequest;
+      cameraButton.disabled=true;cameraState.textContent='カメラの許可を待っています…';
+      try{
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});
+        if(request!==cameraRequest||document.hidden){stream.getTracks().forEach(track=>track.stop());if(request===cameraRequest)stopCamera();return}
+        camera=stream;video.srcObject=stream;
+        stream.getVideoTracks()[0]?.addEventListener('ended',()=>{if(camera===stream){stopCamera();render()}},{once:true});
+        await video.play();
+        if(request!==cameraRequest)return;
+        cameraButton.disabled=false;cameraButton.textContent='カメラを停止';
+        cameraState.textContent='カメラの光に連動中。すでに許可済みの場合は確認画面なしで開始します。';
+        cameraTimer=setInterval(sampleLight,100);
+      }catch(error){
+        if(request!==cameraRequest)return;
+        stopCamera();
+        cameraState.textContent=error.name==='NotAllowedError'?'カメラにアクセスできません。Safariでこのサイトを開き、ページメニュー → Webサイトの設定 → カメラを「確認」にして、もう一度お試しください。':'カメラを開始できませんでした。';
+      }
+    };
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&camera){stopCamera();render()}});
+    window.addEventListener('pagehide',stopCamera);
+    const overlay=d.querySelector('.pe-overlay');
+    const film=d.querySelector('.pe-film'),placement={x:.04,y:.09,w:.92,h:.35};
+    let sheetScrollX=0,sheetScrollY=0;
+    function sheetOffset(){
+      return {x:sheetScrollX-stage.scrollLeft,y:sheetScrollY-stage.scrollTop};
+    }
+    function imagePlacement(){
+      const image=c.getBoundingClientRect(),view=overlay.getBoundingClientRect();
+      if(!image.width||!image.height)return null;
+      const offset=sheetOffset();
+      return {x:(view.left+placement.x*view.width+offset.x-image.left)/image.width,
+        y:(view.top+placement.y*view.height+offset.y-image.top)/image.height,
+        w:placement.w*view.width/image.width,h:placement.h*view.height/image.height};
+    }
+    let resizing=false, customSize=false;
+    for(const edge of ['nw','n','ne','w','e','sw','s','se']){
+      const grip=document.createElement('span');
+      grip.className='pe-grip';grip.dataset.edge=edge;grip.setAttribute('aria-hidden','true');
+      film.append(grip);
+    }
+    el('resize').onclick=()=>{resizing=!resizing;render()};
+    function resizeSheet(start,edge,dx,dy){
+      const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
+      let {x,y,w,h}=start;
+      if(edge.includes('w')){const right=x+w;x=limit(x+dx,Math.min(0,x),right-.08);w=right-x}
+      if(edge.includes('e'))w=limit(w+dx,.08,Math.max(w,1-x));
+      if(edge.includes('n')){const bottom=y+h;y=limit(y+dy,Math.min(0,y),bottom-.06);h=bottom-y}
+      if(edge.includes('s'))h=limit(h+dy,.06,Math.max(h,1-y));
+      Object.assign(placement,{x,y,w,h});customSize=true;render();
+    }
+    function moveSheet(gesture,x,y,w,h){
+      const dx=(x-gesture.x)/w,dy=(y-gesture.y)/h;
+      if(gesture.edge)resizeSheet(gesture.start,gesture.edge,dx,dy);
+      else position(gesture.start.x+dx,gesture.start.y+dy);
+    }
+    function reanchorSheet(){
+      const offset=sheetOffset();
+      placement.x+=offset.x/overlay.clientWidth;
+      placement.y+=offset.y/overlay.clientHeight;
+      sheetScrollX=stage.scrollLeft;sheetScrollY=stage.scrollTop;
+    }
+    let drag=null,sheetTouch=null;
+    function position(x,y){
+      placement.x=Math.max(.10-placement.w,Math.min(.90,x));
+      placement.y=Math.max(.055-placement.h,Math.min(.945,y));
+      render();
+    }
+    film.onpointerdown=e=>{
+      if(e.pointerType==='touch'||e.button!==0||drag)return;
+      reanchorSheet();
+      const bounds=overlay.getBoundingClientRect();
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:{...placement},edge:e.target.dataset.edge,w:bounds.width,h:bounds.height};
+      film.setPointerCapture(e.pointerId);e.preventDefault();
+    };
+    film.onpointermove=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      moveSheet(drag,e.clientX,e.clientY,drag.w,drag.h);
+    };
+    film.onlostpointercapture=film.onpointercancel=film.onpointerup=e=>{if(drag?.id===e.pointerId)drag=null};
+    film.onkeydown=e=>{
+      const moves={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]};
+      const delta=moves[e.key];if(delta){
+        e.preventDefault();
+        reanchorSheet();
+        position(placement.x+delta[0],placement.y+delta[1]);
+      }
+    };
+    const stage=d.querySelector('.pe-stage'),stack=d.querySelector('.pe-stack');
+    stage.addEventListener('scroll',()=>{if(!film.hidden)render()},{passive:true});
+    function fitSheet(){
+      if(customSize||!img||!overlay.clientWidth||!overlay.clientHeight)return;
+      const scale=Math.min(1,850/overlay.clientWidth);
+      placement.w=.94*scale;
+      placement.h=Math.max(.14,Math.min(.52,placement.w*overlay.clientWidth*img.height/img.width*.36/overlay.clientHeight));
+      render();
+    }
+    new ResizeObserver(fitSheet).observe(overlay);
+    let zoom=1,pinch=null,pan=null,suppressTouch=false;
+    function setZoom(value,from,to=from){
+      const before=c.getBoundingClientRect();
+      if(!before.width||!before.height)return;
+      const x=(from.x-before.left)/before.width,y=(from.y-before.top)/before.height;
+      zoom=Math.max(1,Math.min(6,value));
+      stack.style.setProperty('--zoom',zoom);
+      const after=c.getBoundingClientRect();
+      const scrollX=stage.scrollLeft,scrollY=stage.scrollTop;
+      stage.scrollLeft+=after.left+x*after.width-to.x;
+      stage.scrollTop+=after.top+y*after.height-to.y;
+      sheetScrollX+=stage.scrollLeft-scrollX;sheetScrollY+=stage.scrollTop-scrollY;
+      el('fit').textContent=Math.round(zoom*100)+'%';
+      render();
+    }
+    function center(){const r=stage.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+    el('smaller').onclick=()=>setZoom(zoom/1.4,center());
+    el('larger').onclick=()=>setZoom(zoom*1.4,center());
+    el('fit').onclick=()=>setZoom(1,center());
+    function fingers(touches){
+      const a=touches[0],b=touches[1];
+      return {center:{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2},distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+    }
+    overlay.parentElement.addEventListener('touchstart',e=>{
+      if(!img)return;
+      if(e.touches.length===1&&film.contains(e.target)){
+        e.preventDefault();
+        const finger=e.touches[0];
+        reanchorSheet();
+        sheetTouch={id:finger.identifier,x:finger.clientX,y:finger.clientY,start:{...placement},edge:e.target.dataset.edge};
+        return;
+      }
+      if(e.touches.length===1&&!color&&!film.contains(e.target)){
+        const finger=e.touches[0];pan={x:finger.clientX,y:finger.clientY};return;
+      }
+      if(e.touches.length!==2)return;
+      pan=null;
+      e.preventDefault();suppressTouch=true;active=null;pointer=null;drag=null;sheetTouch=null;render();
+      pinch=fingers(e.touches);
+    },{passive:false});
+    overlay.parentElement.addEventListener('touchmove',e=>{
+      if(sheetTouch&&e.touches.length===1&&e.touches[0].identifier===sheetTouch.id){
+        e.preventDefault();
+        const finger=e.touches[0];
+        moveSheet(sheetTouch,finger.clientX,finger.clientY,overlay.clientWidth,overlay.clientHeight);
+        return;
+      }
+      if(pan&&e.touches.length===1){
+        e.preventDefault();const finger=e.touches[0];
+        stage.scrollLeft+=pan.x-finger.clientX;stage.scrollTop+=pan.y-finger.clientY;
+        pan={x:finger.clientX,y:finger.clientY};return;
+      }
+      if(!pinch||e.touches.length!==2)return;
+      e.preventDefault();const next=fingers(e.touches);
+      if(pinch.distance&&next.distance)setZoom(zoom*next.distance/pinch.distance,pinch.center,next.center);
+      pinch=next;
+    },{passive:false});
+    // Safari exposes a native page-zoom gesture alongside the touch events.
+    for(const type of ['gesturestart','gesturechange','gestureend'])overlay.parentElement.addEventListener(type,e=>e.preventDefault(),{passive:false});
+    function endPinch(e){sheetTouch=null;if(e.touches.length<2)pinch=null;if(!e.touches.length){suppressTouch=false;pan=null}else if(!color&&e.touches.length===1){pan={x:e.touches[0].clientX,y:e.touches[0].clientY}}}
+    overlay.parentElement.addEventListener('touchend',endPinch);overlay.parentElement.addEventListener('touchcancel',endPinch);
+    function sync(){
+      el('navigate').setAttribute('aria-pressed',String(!color));
+      el('red').setAttribute('aria-pressed',String(color==='red'));el('green').setAttribute('aria-pressed',String(color==='green'));
+      el('ruler').setAttribute('aria-pressed',String(ruler));
+      el('prev').hidden=el('next').hidden=el('counter').hidden=doc.pages.length===1;el('prev').disabled=index===0;el('next').disabled=index===doc.pages.length-1;
+      el('undo').disabled=!doc.pages[index].strokes?.length;el('redo').disabled=!redo.get(index)?.length;
+      el('counter').textContent=(index+1)+' / '+doc.pages.length;
+      film.hidden=!img||el('sheet').value==='none';
+      el('resize').hidden=film.hidden;
+      if(film.hidden)resizing=false;
+      el('resize').setAttribute('aria-pressed',String(resizing));
+      film.classList.toggle('pe-resizing',resizing);
+      const offset=sheetOffset();
+      Object.assign(film.style,{left:'calc('+placement.x*100+'% + '+offset.x+'px)',top:'calc('+placement.y*100+'% + '+offset.y+'px)',width:placement.w*100+'%',height:placement.h*100+'%'});
+      c.style.touchAction=color&&el('sheet').value==='none'?'none':'pan-x pan-y';
+      c.style.cursor=color&&el('sheet').value==='none'?'crosshair':'default';
+    }
+    let sheetStart=null, frame=0;
+    function stopTransition(){cancelAnimationFrame(frame);frame=0;sheetStart=null;}
+    function render(){
+      const t=sheetStart===null?1:Math.min(1,(performance.now()-sheetStart)/260);
+      if(img)paint(g,img,doc.pages[index].strokes||[],el('sheet').value,active,lightLevel(),1-(1-t)**2,imagePlacement(),reflection);
+      sync();
+      if(t>=1)stopTransition();
+      else if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()});
+    }
+    function setSheet(){
+      stopTransition();
+      if(el('sheet').value!=='none'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)sheetStart=performance.now();
+      render();
+    }
+    function flush(){
+      clearTimeout(timer);
+      if(saved)return saving;
+      const v=version;
+      saving=saving.catch(()=>{}).then(()=>window.saveDoc(doc)).then(()=>{
+        if(v===version){saved=true;state('この端末に保存済み')}
+      }).catch(e=>{err(e);throw e});return saving;
+    }
+    function changed(){saved=false;version++;state('保存中…');clearTimeout(timer);flush().catch(()=>{});render()}
+    let sourcePdf;
+    async function show(i){
+      const token=++generation;index=i;if(sourcePdf&&img)img.width=img.height=1;img=null;active=null;pointer=null;c.hidden=true;sync();state('読み込み中…');
+      try{const im=await pageImage(doc,i,sourcePdf);if(token!==generation){if(sourcePdf)im.width=im.height=1;return;}
+        img=im;c.width=im.width;c.height=im.height;c.hidden=false;stage.scrollTop=stage.scrollLeft=0;sheetScrollX=sheetScrollY=0;fitSheet();render();state(el('sheet').value==='none'?(color?'ペンでなぞってマーク':'操作モード'):'シートをドラッグして移動');
+      }catch(e){if(token===generation)err(e)}
+    }
+    function selectTool(nextColor){
+      color=nextColor;el('sheet').value='none';setSheet();
+      state(color?'ペンでなぞってマーク':'操作モード');
+    }
+    el('navigate').onclick=()=>selectTool(null);
+    el('red').onclick=()=>selectTool('red');el('green').onclick=()=>selectTool('green');
+    el('width').oninput=()=>{d.querySelector('output').value=el('width').value};
+    el('ruler').onclick=()=>{ruler=!ruler;sync()};el('sheet').onchange=()=>{color=null;sheetScrollX=stage.scrollLeft;sheetScrollY=stage.scrollTop;setSheet();setTools(false);if(!wide.matches)el('toggle').focus();state(el('sheet').value==='none'?(color?'ペンでなぞってマーク':'操作モード'):'シートをドラッグして移動')};
+    el('undo').onclick=()=>{const a=redo.get(index)||[];a.push(doc.pages[index].strokes.pop());redo.set(index,a);changed()};
+    el('redo').onclick=()=>{doc.pages[index].strokes.push(redo.get(index).pop());changed()};
+    el('prev').onclick=()=>show(index-1);el('next').onclick=()=>show(index+1);
+    el('pdf').onclick=async()=>{el('pdf').disabled=true;state('PDF作成中…');try{await exportPdf(doc);state('PDFを作成しました')}catch(e){err(e)}finally{el('pdf').disabled=false}};
+    async function close(){if(closing)return;closing=true;el('save').disabled=true;try{await flush();stopTransition();stopSensor();stopCamera();location.replace('/#library')}catch(e){err(e);el('save').disabled=false;closing=false}}
+    el('save').onclick=close;d.addEventListener('cancel',e=>{e.preventDefault();close()});
+    const pt=e=>{const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}};
+    let rulerSamples=null,rulerTolerance=0;
+    c.onpointerdown=e=>{
+      if(suppressTouch||!img||!color||active||el('sheet').value!=='none'||e.button!==0)return;
+      e.preventDefault();pointer=e.pointerId;c.setPointerCapture(pointer);
+      active={color,width:Number(el('width').value),points:[pt(e)]};
+      rulerSamples=ruler?[active.points[0]]:null;
+      rulerTolerance=5*c.width/c.getBoundingClientRect().width;render();
+    };
+    function extend(e){
+      const batch=e.getCoalescedEvents?.()||[];
+      for(const event of [...batch,e]){
+        const p=pt(event);
+        if(rulerSamples)followRuler(active.points,rulerSamples,p,rulerTolerance);
+        else active.points.push(p);
+      }
+    }
+    c.onpointermove=e=>{if(active&&e.pointerId===pointer){extend(e);render()}};
+    c.onpointerup=e=>{if(!active||e.pointerId!==pointer)return;extend(e);(doc.pages[index].strokes ||= []).push(active);active=null;pointer=null;redo.delete(index);changed()};
+    c.onpointercancel=()=>{active=null;pointer=null;render()};
+    if(study)el('sheet').value='both';
+    setTools(wide.matches);
+    wide.addEventListener('change',()=>setTools(wide.matches));
+    sourcePdf=await openSource(doc);
+    await show(0);
+  }
+  window.importDoc=importDoc;window.renderMaterial=editDoc;window.editDoc=async doc=>location.assign('/study.html?id='+encodeURIComponent(doc.id));window.exportStudyPdf=exportPdf;
+})();

@@ -1,0 +1,332 @@
+(() => {
+  'use strict';
+  const assetBase = () => navigator.serviceWorker?.controller ? location.origin+'/vendor' : 'https://cdn.jsdelivr.net';
+  let ocrLibrary;
+  let session;
+  function loadOCR() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (!ocrLibrary) ocrLibrary = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = assetBase() + '/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      script.onload = () => resolve(window.Tesseract);
+      script.onerror = () => { ocrLibrary = null; script.remove(); reject(Error('文字認識エンジンの読み込みに失敗しました。通信を確認して再試行してください。')); };
+      document.head.append(script);
+    });
+    return ocrLibrary;
+  }
+  const style = document.createElement('style');
+  style.textContent = `
+    .mk-dialog {width:min(600px,calc(100% - 24px));max-height:90vh;max-height:90dvh;box-sizing:border-box;padding:0;color:#29243b;background:white;border:2px solid #322e41;border-radius:22px;box-shadow:5px 6px 0 #322e41;font-family:inherit;overflow:auto}
+    .mk-dialog::backdrop {background:#27223977}
+    .mk-dialog header {position:static;height:auto;display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:#eee8ff;border-bottom:2px solid #322e41}
+    .mk-dialog h2 {margin:0;color:#302943;font-size:1.4rem;line-height:1.4}
+    .mk-dialog button,.mk-dialog input,.mk-dialog select,.mk-dialog textarea {font:inherit;color:inherit;box-sizing:border-box}
+    .mk-dialog .mk-close {width:36px;height:36px;border:1.5px solid #312d40;border-radius:50%;background:white;font-size:22px;line-height:1;cursor:pointer}
+    .mk-body {display:grid;gap:16px;padding:22px}
+    .mk-dialog label {display:grid;gap:6px;font-weight:700}
+    .mk-dialog small,.mk-dialog p {font-weight:400;font-size:.86rem;line-height:1.6;margin:0}
+    .mk-dialog input,.mk-dialog select,.mk-dialog textarea {width:100%;padding:9px 12px;border:1.5px solid #aaa3ba;background:#fff;border-radius:9px;min-height:42px}
+    .mk-dialog textarea {min-height:145px;line-height:1.6;resize:vertical}
+    .mk-dialog .mk-ai {background:#f3f0ff;border-radius:12px;padding:14px;display:grid;gap:9px}
+    .mk-external{border:1px solid #cfc3e6;border-radius:12px;padding:14px}.mk-external summary{cursor:pointer;font-weight:700}.mk-external[open]>*{margin-bottom:10px}.mk-external button,.mk-external a{display:inline-block;padding:8px 12px;border:1px solid #b0a4c6;border-radius:9px;background:#fff;color:#514077;font-weight:700}.mk-external [hidden]{display:none}
+    .mk-dialog .mk-ai[hidden] {display:none}
+    .mk-dialog .mk-ai button,.mk-dialog .mk-save,.mk-dialog .mk-mark {border:1.5px solid #322e41;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+    .mk-dialog .mk-mark {background:#fff;justify-self:start}
+    .mk-dialog .mk-ai button {background:#eee7ff}
+    .mk-dialog .mk-save {background:#ffe47d;box-shadow:2px 3px 0 #322e41}
+    .mk-dialog button:disabled {opacity:.5;cursor:wait}
+    .mk-dialog [role="status"]:empty {display:none}
+    .mk-dialog [role="status"] {color:#4f3568;font-size:.9rem;font-weight:700}
+  `;
+  document.head.append(style);
+  function suggestedAnswer(line) {
+    const cleaned = line.trim().replace(/^\s*[●•・]\s*/, '');
+    if (!cleaned) return '';
+    const separator = cleaned.match(/^(.{1,70}?)(\s*[:：＝=]\s*|\s+[—–－-]\s+|\t+)(.+)$/u);
+    if (separator) return '[[' + separator[1] + ']]' + separator[2] + separator[3];
+    const named = cleaned.match(/「([^」]{1,40})」|『([^』]{1,40})』|\b\d{3,4}年?/u);
+    if (named) return cleaned.slice(0,named.index) + '[[' + named[0] + ']]' + cleaned.slice(named.index + named[0].length);
+    const subject = cleaned.match(/^(.{2,22}?)(とは|は、|は，|とは、)/u);
+    if (subject) return '[[' + subject[1] + ']]' + cleaned.slice(subject[1].length);
+    const word = cleaned.match(/[\u4e00-\u9faf]{2,10}|[ァ-ヶー]{3,16}|[A-Za-z]{3,}|[0-9]{2,}/u);
+    return word ? cleaned.slice(0,word.index) + '[[' + word[0] + ']]' + cleaned.slice(word.index + word[0].length) : cleaned;
+  }
+  async function readPhoto(file,quality) {
+    const image = new Image(), url = URL.createObjectURL(file);
+    try {
+      await new Promise((resolve,reject) => { image.onload=resolve; image.onerror=()=>reject(Error('この画像を開けません。JPEGやPNGで試してください。'));image.src=url; });
+      const scale=Math.min(1,(quality?3200:1800)/Math.max(image.naturalWidth,image.naturalHeight),Math.sqrt(5000000/(image.naturalWidth*image.naturalHeight)));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+      const red=redMap(pixels);
+      if(quality){
+        enhancePrint(pixels);
+        ctx.putImageData(pixels,0,0);
+      }
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('画像を変換できませんでした。')),'image/png'));
+      canvas.width=canvas.height=1;return {blob,red};
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function enhancePrint(image){
+    const data=image.data,hist=new Uint32Array(256);
+    for(let i=0;i<data.length;i+=4){
+      const gray=Math.round(.30*data[i]+.59*data[i+1]+.11*data[i+2]);
+      hist[gray]++;data[i]=gray;
+    }
+    function percentile(fraction){
+      let count=0;
+      for(let i=0;i<255;i++){count+=hist[i];if(count>=data.length/4*fraction)return i}
+      return 255;
+    }
+    const low=percentile(.012),high=percentile(.985),range=high-low;
+    for(let i=0;i<data.length;i+=4){
+      const value=range>=24?(data[i]-low)*255/range:data[i];
+      data[i]=data[i+1]=data[i+2]=value;
+    }
+  }
+  function redMap(image){
+    const {width,height,data}=image,stride=width+1;
+    const sums=new Uint32Array(stride*(height+1));
+    for(let y=0;y<height;y++){
+      let row=0;
+      for(let x=0;x<width;x++){
+        const i=(y*width+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+        if(r>65 && r-g>29 && r-b>14 && r>g*1.22)row++;
+        sums[(y+1)*stride+x+1]=sums[y*stride+x+1]+row;
+      }
+    }
+    return box=>{
+      function density(top,bottom){
+        const x=Math.max(0,Math.floor(box.x0)),xx=Math.min(width,Math.ceil(box.x1));
+        const y=Math.max(0,Math.min(height,Math.floor(top))),yy=Math.min(height,Math.ceil(bottom));
+        if(xx<=x||yy<=y)return 0;
+        return (sums[yy*stride+xx]-sums[y*stride+xx]-sums[yy*stride+x]+sums[y*stride+x])/((xx-x)*(yy-y));
+      }
+      const h=box.y1-box.y0;
+      return density(box.y0,box.y1)>.075||density(box.y1-1,box.y1+Math.max(2,h*.21))>.19;
+    };
+  }
+  function cleanOCR(text){
+    return text.normalize('NFC').replace(/[Ａ-Ｚａ-ｚ０-９]/gu,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0))
+      .replace(/([ぁ-ヿ㐀-鿿]) +(?=[ぁ-ヿ㐀-鿿、。])/gu,'$1').replace(/[ \t]+$/gmu,'').trim();
+  }
+  function detectAnswers(data,isRed){
+    let found=false;
+    const marked=(data.lines||[]).map(line=>{
+      const text=line.text.trimEnd(),flags=Array(text.length).fill(false);
+      let offset=0;
+      for(const word of line.words||[]){
+        for(const symbol of word.symbols?.length?word.symbols:[word]){
+          const token=symbol.text;
+          if(!token)continue;
+          const at=text.indexOf(token,offset);if(at<0)continue;
+          offset=at+token.length;
+          if(symbol.bbox&&isRed(symbol.bbox)){flags.fill(true,at,offset);found=true}
+        }
+      }
+      let result='';
+      for(let i=0;i<text.length;i++){
+        if(flags[i]&&!flags[i-1])result+='[[';
+        result+=text[i];
+        if(flags[i]&&!flags[i+1])result+=']]';
+      }
+      return result.replace(/\]\] +\[\[/g,' ');
+    });
+    return {found,text:found?cleanOCR(marked.join('\n')):cleanOCR(data.text).split(/\r?\n/).map(suggestedAnswer).join('\n')};
+  }
+  function makePages(title,source,color) {
+    const pages = [];
+    let canvas,ctx,strokes,x,y,run;
+    function start() {
+      canvas=document.createElement('canvas');canvas.width=1000;canvas.height=1414;
+      ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,1000,1414);
+      ctx.fillStyle='#ffdd72';ctx.fillRect(60,62,10,45);
+      ctx.fillStyle='#302942';ctx.font='bold 36px sans-serif';ctx.fillText(title,90,98,850);
+      ctx.strokeStyle='#e5dfee';ctx.beginPath();ctx.moveTo(60,130);ctx.lineTo(940,130);ctx.stroke();
+      ctx.fillStyle='#626074';ctx.font='20px sans-serif';ctx.fillText(String(pages.length+1),910,1360);
+      ctx.font='30px sans-serif';ctx.fillStyle='#211e29';strokes=[];x=75;y=197;run=null;
+    }
+    function finishRun() {
+      if(!run)return;
+      const length=Math.max(1,x-run.start-6);
+      const steps=Math.max(2,Math.ceil(length/16));
+      const points=Array.from({length:steps+1},(_,i)=>({
+        x:run.start+3+length*i/steps,
+        y:y-11+Math.sin(i*1.91+run.start+y)*1.8+Math.sin(i*.77+y)*1.2
+      }));
+      strokes.push({color:run.color,width:44+Math.sin(run.start+y)*2,points});
+      run=null;
+    }
+    function finish() {finishRun();pages.push({image:canvas.toDataURL('image/png'),strokes});canvas.width=canvas.height=1;}
+    function newline() { finishRun();x=75;y+=56; }
+    start();
+    for(const line of source.split(/\r?\n/)) {
+      for(const piece of line.split(/(\[\[[^\]\n]+\]\])/gu)) {
+        const hidden=piece.startsWith('[[')&&piece.endsWith(']]');
+        const inside=hidden?piece.slice(2,-2):piece;
+        const tag=hidden&&inside.match(/^(赤|緑)[:：]/u);
+        const ink=tag?(tag[1]==='赤'?'red':'green'):color;
+        const text=tag?inside.slice(tag[0].length):inside;
+        if(!hidden)finishRun();
+        for(const char of text) {
+          const width=ctx.measureText(char).width;
+          if(x+width>925)newline();
+          if(y>1295){finish();start();}
+          if(hidden&&!run)run={start:x,color:ink};
+          ctx.fillText(char,x,y);x+=width;
+        }
+        finishRun();
+      }
+      newline();
+    }
+    finish();return pages;
+  }
+  window.createMaterial = function(mode='manual') {
+    if(session?.open)return;
+    const isAI=mode==='ai';
+    const dialog=document.createElement('dialog');dialog.className='mk-dialog';dialog.setAttribute('aria-labelledby','mk-title');session=dialog;
+    dialog.innerHTML=`<header><h2 id="mk-title">${isAI?'写真から暗記教材を作る':'手入力で暗記教材を作る'}</h2><button class="mk-close" aria-label="閉じる">×</button></header>
+      <div class="mk-body"><div class="mk-ai" ${isAI?'':'hidden'}>
+      <label>写真<input type="file" accept="image/*" class="mk-file"></label>
+      <label>読み取り精度<select class="mk-quality"><option value="best">高精度</option><option value="gemma">Gemma 4 E4B（サーバーで読み取り）</option><option value="fast">高速・軽量</option></select></label>
+      <label>読み取る言語<select class="mk-lang"><option value="jpn">日本語</option><option value="eng">英語</option><option value="jpn+eng">日本語と英語</option></select></label>
+      <p class="mk-location">高精度・高速OCRは端末内で読み取ります。</p>
+      <button class="mk-read">端末内で読み取る</button></div>
+      <details class="mk-external" ${isAI?'':'open'}><summary>ChatGPT・外部AIで教材を作る</summary>
+      <p>指示をコピーし、外部AIに写真を添付するか、プロンプトの末尾に手入力した本文を貼って送ります。返答を下に貼ると、教材の赤・緑ペンに変換できます。</p>
+      <label>生成用プロンプトの指示<textarea class="mk-prompt" rows="4"></textarea></label>
+      <label>外部AIに貼るプロンプト<textarea class="mk-full-prompt" rows="6" readonly></textarea></label>
+      <button class="mk-copy" type="button">指示をコピー</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a>
+      <button class="mk-share" type="button" hidden>写真と指示を共有</button>
+      <label>外部AIの返答<textarea class="mk-result" placeholder="ここに返答を貼り付ける"></textarea></label>
+      <button class="mk-import" type="button">本文とペンを取り込む</button><p class="mk-feedback" role="status"></p></details>
+      <label>教材名<input class="mk-name" maxlength="100" placeholder="例：生物基礎の重要語句"></label>
+      <label>教材の内容<small>本文を直接入力できます。例：植物は [[赤:光合成]] を行い、[[緑:葉緑体]] が関わります。[[語句]] には下で選んだペン色が付きます。</small>
+      <textarea class="mk-text" placeholder="植物が光を受けて養分をつくることを [[光合成]] という。"></textarea></label>
+      <button class="mk-mark">選択した文字を隠す</button>
+      <label>暗記ペンの色<select class="mk-color"><option value="red">赤ペン</option><option value="green">緑ペン</option></select></label>
+      <p class="mk-status" aria-live="polite" role="status"></p><button class="mk-save">教材を保存して開く</button></div>`;
+    document.body.append(dialog); dialog.showModal();
+    const get=s=>dialog.querySelector('.mk-'+s);
+    const body=get('text'), name=get('name'), read=get('read'), save=get('save'), status=get('status');
+    let worker=null,gemma=null;
+    get('quality').onchange=()=>{
+      const remote=get('quality').value==='gemma';
+      get('location').textContent=remote?'写真と指示をE4B推論サーバーに送信します。':'写真は端末内で読み取ります。';
+      read.textContent=remote?'サーバーへ送信して読み取る':'端末内で読み取る';
+    };
+    const promptBox=get('prompt'),feedback=get('feedback');
+    const defaultPrompt='教材の写真があれば文字起こしし、末尾の「教材本文」に手入力された文章があれば、その文章を使ってください。両方あれば、手入力の本文を優先し、写真の色指定を対応する語句に反映してください。原文の順番と改行を保ってください。明らかな読み取りミスを補正し、読めない箇所は［判読不能］と書いてください。赤・緑の文字、下線、マーカーが付いた語句は元の色を保ってください。色付きの箇所がない場合は、暗記したい重要語句を赤で指定してください。';
+    const format='入力済みの [[赤:語句]] と [[緑:語句]] の指定はそのまま残し、同じ箇所を二重に囲まないでください。本文だけを返してください。赤ペンの範囲は [[赤:語句]]、緑ペンは [[緑:語句]] と書き、複数行にまたがる場合は行ごとに囲んでください。原文の見出しは残し、追加の説明は書かないでください。例：植物は [[赤:光合成]] を行い、[[緑:葉緑体]] が関わります。';
+    promptBox.value=defaultPrompt;
+    try{promptBox.value=localStorage.getItem('anki-external-prompt')??defaultPrompt}catch{}
+    const instruction=(includeText=false)=>promptBox.value.trim()+'\n\n'+format+(includeText?'\n\n【教材本文】（写真だけの場合は空欄）\n':'');
+    const fullPrompt=get('full-prompt');
+    fullPrompt.value=instruction(true);
+    fullPrompt.onclick=()=>fullPrompt.select();
+    promptBox.oninput=()=>{
+      fullPrompt.value=instruction(true);
+      try{localStorage.setItem('anki-external-prompt',promptBox.value)}catch{}
+    };
+    get('copy').onclick=async()=>{
+      try{await navigator.clipboard.writeText(instruction(true));feedback.textContent='コピーしました。外部AIに写真を添付するか、末尾に教材本文を貼ってください。'}
+      catch{const field=document.createElement('textarea');field.value=instruction(true);feedback.replaceChildren(field);field.focus();field.select()}
+    };
+    get('file').addEventListener('change',()=>{
+      const file=get('file').files[0];
+      get('share').hidden=!(file&&navigator.canShare?.({files:[file]}));
+    });
+    get('share').onclick=async()=>{
+      try{await navigator.share({files:[get('file').files[0]],text:instruction()})}
+      catch(error){if(error.name!=='AbortError')feedback.textContent='指示をコピーし、外部AIの画面で写真を添付してください。'}
+    };
+    get('import').onclick=()=>{
+      const raw=get('result').value.trim().replace(/^`{3}(?:text|markdown|plaintext)?\s*\n/i,'').replace(/\n`{3}\s*$/,'').trim();
+      if(!raw){feedback.textContent='先に返答を貼り付けてください。';return}
+      if(body.value.trim()&&!confirm('現在の本文を外部AIの返答で置き換えますか？'))return;
+      body.value=raw;
+      if(!name.value&&get('file').files[0])name.value=get('file').files[0].name.replace(/\.[^.]+$/,'');
+      const count=(raw.match(/\[\[(?:赤|緑)[:：][^\]\n]+\]\]/gu)||[]).length;
+      feedback.textContent=count+'か所の色指定を取り込みました。下の本文を確認して保存してください。';
+      body.focus();
+    };
+    get('close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{ gemma?.abort();if(worker){worker.terminate().catch(()=>{});worker=null;}dialog.remove();if(session===dialog)session=null;});
+    get('mark').onclick=()=>{const a=body.selectionStart,b=body.selectionEnd;if(a===b){status.textContent='先に本文の中で隠したい文字を選んでください。';return;}body.setRangeText(body.value.slice(a,b).split('\n').map(t=>t?'[['+t+']]':'').join('\n'),a,b,'select');body.focus();status.textContent='';};
+    read.onclick=async()=>{
+      const file=get('file').files[0];if(!file){status.textContent='読み取る写真を選んでください。';return;}
+      if(body.value.trim()&&!confirm('現在の本文を写真から読み取った内容に置き換えますか？'))return;
+      read.disabled=save.disabled=true;status.textContent='文字認識を準備中…';
+      try {
+        if(get('quality').value==='gemma'){
+          gemma=new AbortController();
+          const signal=gemma.signal;
+          const availability=await fetch('/api/gemma',{signal}).then(r=>r.json());
+          if(!availability.available)throw Error('Gemma 4 E4B の推論サーバーが未接続です。高精度OCRを利用できます。');
+          status.textContent='写真をサーバーで読み取り中…';
+          const img=new Image(),url=URL.createObjectURL(file);
+          let image;
+          try{
+            img.src=url;await img.decode();
+            const scale=Math.min(1,2048/Math.max(img.width,img.height));
+            const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+            const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+            image=canvas.toDataURL('image/jpeg',.85);
+            if(image.length>4000000)image=canvas.toDataURL('image/jpeg',.65);
+            canvas.width=canvas.height=1;
+          }finally{URL.revokeObjectURL(url)}
+          const response=await fetch('/api/gemma',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({image,instruction:instruction()})});
+          const result=await response.json();if(!response.ok)throw Error(result.error);
+          const output=result.text;
+          if(!dialog.open)return;
+          body.value=output;if(!name.value)name.value=file.name.replace(/\.[^.]+$/,'');
+          status.textContent='Gemma 4 の読み取りが完了しました。本文とペンの範囲を確認してください。';
+          return;
+        }
+        const quality=get('quality').value==='best',model=quality?'best':'fast';
+        const {blob,red}=await readPhoto(file,quality), T=await loadOCR();
+        if(!dialog.open)return;
+        const instance=await T.createWorker(get('lang').value.split('+'),1,{
+          workerBlobURL:!navigator.serviceWorker?.controller,
+          workerPath:assetBase()+'/npm/tesseract.js@5.1.1/dist/worker.min.js',
+          corePath:assetBase()+'/npm/tesseract.js-core@5.1.0/tesseract-core-lstm.wasm.js',
+          langPath:assetBase()+'/gh/tesseract-ocr/tessdata_'+model+'@4.1.0',
+          ...(quality?{cachePath:'anki-best-4.1.0'}:{}),
+          gzip:false,
+          logger:({status:s,progress:p})=>{if(dialog.open)status.textContent=s==='recognizing text'?'文字を読み取り中 '+Math.round(p*100)+'%':'認識モデルを準備中…';}
+        });
+        if(!dialog.open){await instance.terminate();return;}
+        worker=instance;
+        if(quality)await worker.setParameters({tessedit_pageseg_mode:'3',user_defined_dpi:'300'});
+        let result=await worker.recognize(blob);
+        if(quality&&dialog.open&&(!result.data.text.trim()||result.data.confidence<68)){
+          status.textContent='文字の配置を変えて再判定中…';
+          await worker.setParameters({tessedit_pageseg_mode:'6'});
+          const retry=await worker.recognize(blob);
+          const score=d=>d.text.trim()?d.confidence*Math.min(1,d.text.trim().length/Math.max(1,result.data.text.trim().length)):0;
+          if(score(retry.data)>score(result.data)||!result.data.text.trim())result=retry;
+        }
+        if(!dialog.open)return;
+        const corrected=detectAnswers(result.data,red);
+        if(!corrected.text.trim())throw Error('文字が見つかりませんでした。写真の向きや明るさを調整してみてください。');
+        body.value=corrected.text;if(!name.value)name.value=file.name.replace(/\.[^.]+$/,'');
+        status.textContent=corrected.found?'赤ペンを検出しました。補正した本文と [[答え]] を確認してください。':'赤ペンは検出できませんでした。本文から選んだ [[答え候補]] を確認してください。';
+      } catch(error){if(dialog.open)status.textContent='読み取りに失敗しました。'+(error.message||'通信状況を確認して、もう一度試してください。');}
+      finally{gemma?.abort();gemma=null;if(worker){await worker.terminate().catch(()=>{});worker=null;}read.disabled=save.disabled=false;}
+    };
+    save.onclick=async()=>{
+      const raw=body.value.trim();if(!raw){status.textContent='教材の内容を入力してください。';body.focus();return;}
+      const title=name.value.trim()||'無題の暗記教材';
+      save.disabled=read.disabled=true;get('close').disabled=true;
+      status.textContent='教材を作成中…';
+      try {
+        await new Promise(resolve=>setTimeout(resolve,30));
+        const doc={id:globalThis.crypto?.randomUUID?.()||'note-'+Date.now(),title,pages:makePages(title,raw,get('color').value)};
+        await window.saveDoc(doc);dialog.close();await window.editDoc(doc);
+      }catch(e){status.textContent='教材を開けませんでした。'+(e.message||'端末の空き容量を確認してください。');}
+      finally{save.disabled=read.disabled=false;get('close').disabled=false;}
+    };
+  };
+})();

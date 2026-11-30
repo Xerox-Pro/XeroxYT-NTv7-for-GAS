@@ -1,0 +1,26 @@
+'use strict';
+if('serviceWorker' in navigator){
+  const workers=navigator.serviceWorker;
+  let previous=workers.controller;
+  workers.addEventListener('controllerchange',()=>{
+    const updated=previous&&previous!==workers.controller;
+    previous=workers.controller;
+    if(!updated)return;
+    if(location.pathname!=='/study.html'&&!document.querySelector('dialog[open]')){
+      location.reload();
+      return;
+    }
+    if(document.getElementById('update-ready'))return;
+    const notice=document.createElement('p');
+    notice.id='update-ready';
+    notice.setAttribute('role','status');
+    notice.textContent='最新版の準備ができました。次に開いたときに反映されます。';
+    notice.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:10;margin:0;padding:6px 12px;border-radius:8px;background:#fff9ed;pointer-events:none';
+    document.body.append(notice);
+    setTimeout(()=>notice.remove(),5000);
+  });
+  const check=()=>workers.getRegistration().then(reg=>reg?.update()).catch(()=>{});
+  check();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  window.addEventListener('online',check);
+}
