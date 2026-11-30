@@ -1,11 +1,9 @@
 {
   "version": 1,
-  "entry": "app-BjfJeTQL.js",
+  "entry": "app-BBwjzumg.js",
   "css": "style-Cikdf92V.css",
   "server": "server-runtime.json",
   "serverHash": "875bde37bafafc345914b101131e42dc31c938bd59f0c8d42b59ab409d73846d",
-  "builtAt": 1795997062115,
-  "source": "b613d21f59b583c570cbf574872cf1f443157ed4",
-  "revision": "5febed3a60cd3ca78f419f3eb9e4a00eb828b010",
-  "publishedAt": 1795997069473
+  "builtAt": 1796000039355,
+  "source": "b353b96d6ea29630fd77cd0f583dea77a593ecda"
 }
