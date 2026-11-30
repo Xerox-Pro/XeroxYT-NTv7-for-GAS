@@ -8,7 +8,7 @@ export function buildAnkiDocument({homeHtml,studyHtml,css,editor,storage,create,
  const isStudy=id!==null;
  let html=isStudy?studyHtml:homeHtml;
  html=html.replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/gi,'')
- .replace(/<link\b[^>]*(?:rel="(?:manifest|apple-touch-icon|stylesheet)")\b[^>]*>/gi,'');
+ .replace(/<link\b[^>]*(?:rel="(?:manifest|apple-touch-icon|stylesheet)")[^>]*>/gi,'');
  editor=mustReplace(editor,"(navigator.serviceWorker?.controller ? location.origin+'/vendor' : 'https://cdn.jsdelivr.net')","'https://cdn.jsdelivr.net'");
  editor=mustReplace(editor,"location.replace('/#library')","window.__ankiNavigate('library')");
  editor=mustReplace(editor,"location.assign('/study.html?id='+encodeURIComponent(doc.id))","window.__ankiNavigate('study',doc.id)");
