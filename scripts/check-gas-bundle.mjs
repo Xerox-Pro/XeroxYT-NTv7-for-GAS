@@ -76,7 +76,7 @@ try{
  w.eval(js);
  if(!signedIn){
   await until(()=>w.document.querySelector('input[autocomplete="username"]'));
-  assert.match(w.document.body.textContent,/XeroxYT-NTv7 for GAS/);
+  assert.match(w.document.body.textContent,/XeroxYT-NT2 for GAS/);
   assert.ok(!w.document.body.textContent.includes('ログインせずに使う'));
   w.location.hash='/instagram';
   await new Promise(resolve=>setTimeout(resolve,100));

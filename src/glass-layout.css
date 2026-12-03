@@ -307,6 +307,7 @@
 :root [data-layout="glass"] :is(.header-glass,.poster-glass,.mobile-bottom-nav,.search-input-shell,.shorts-side-actions,
   .channel-identity,.channel-navigation,.cinema-rail,.navbar-menu,.app-picker-trigger,.navbar-actions>button,
   .watch-actions>button,.watch-rating>button,.cinema-shortcuts a,.cinema-play,.feed-toolbar [role=group],
+  .search-microphone,.search-submit,.mobile-search-back,.shorts-side-actions>button>span,.channel-tab-scroll>a,.toggle-track,
   .mobile-video-grid>div>button[title="再生リストに保存"]) {
   --rim-finish:radial-gradient(120% 70% at 24% 0%,#ffffff45,transparent 58%);
   background-image:var(--rim-finish)!important;
@@ -335,6 +336,7 @@
 :root [data-layout="glass"][data-refraction] :is(.header-glass,.poster-glass,.mobile-bottom-nav,.search-input-shell,.shorts-side-actions,
   .channel-identity,.channel-navigation,.cinema-rail,.navbar-menu,.app-picker-trigger,.navbar-actions>button,
   .watch-actions>button,.watch-rating>button,.cinema-shortcuts a,.cinema-play,.feed-toolbar [role=group],
+  .search-microphone,.search-submit,.mobile-search-back,.shorts-side-actions>button>span,.channel-tab-scroll>a,.toggle-track,
   .mobile-video-grid>div>button[title="再生リストに保存"]) { --glass-optics:var(--lens) saturate(145%); }
 /* Studio Waldbach's single masked rim on the fallback glass, below all controls. */
 :root [data-layout="glass"]:not([data-refraction]) :is(.header-glass,.poster-glass)::after {
@@ -342,10 +344,36 @@
   mask-image:linear-gradient(black,transparent 9px,transparent calc(100% - 9px),black);
   mix-blend-mode:normal;
 }
+/* Rounded control surfaces inspired by the Liquid Glass Design gallery. */
+:root [data-layout="glass"] :is(.search-microphone,.mobile-search-back,.shorts-side-actions>button>span,.toggle-track) {
+  --lens:url("#glass-button");
+  border-radius:999px;
+}
+:root [data-layout="glass"] .channel-tab-scroll>a {
+  --lens:url("#glass-pill");
+  border-radius:999px;
+  padding:.55rem .9rem;
+  margin-block:.25rem;
+}
+:root [data-layout="glass"] :is(.channel-tab-scroll>a,.shorts-side-actions>button>span,.watch-actions>button,.navbar-menu,.cinema-play,.search-submit,.search-microphone,.toggle-track) {
+  --rim-finish:linear-gradient(152deg,#ffffff61 0%,transparent 24% 73%,#9fd7ff36 91%,#ffffff68);
+  box-shadow:inset 1px 2px 2px #ffffffb3,inset -1px -2px 2px #90bee08a,inset 0 0 0 1px #ffffff52,0 2px 5px #09182426;
+}
+:root [data-layout="glass"] :is(.channel-tab-scroll>a[aria-current=page],.shorts-side-actions>button[aria-pressed=true]>span) {
+  --rim-finish:linear-gradient(150deg,#bdeaff99,transparent 55%,#80caff66);
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-pref-reduce-motion=true]) [data-layout="glass"] :is(.navbar-menu,.cinema-play,.watch-actions>button,.shorts-side-actions>button>span,.channel-tab-scroll>a) {
+    transition:scale .16s ease-out,box-shadow .16s ease-out;
+  }
+  :root:not([data-pref-reduce-motion=true]) [data-layout="glass"] :is(.navbar-menu,.cinema-play,.watch-actions>button,.channel-tab-scroll>a):active,
+  :root:not([data-pref-reduce-motion=true]) [data-layout="glass"] .shorts-side-actions>button:active>span { scale:.94; }
+}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
   :root [data-layout="glass"] :is(.liquid-glass,.mobile-bottom-nav,.search-input-shell,.shorts-side-actions,.channel-identity,.channel-navigation,
     .cinema-rail,.navbar-menu,.app-picker-trigger,.navbar-actions>button,.watch-actions>button,.watch-rating>button,
-    .cinema-shortcuts a,.cinema-play,.feed-toolbar [role=group],.mobile-video-grid>div>button[title="再生リストに保存"]) {
+    .cinema-shortcuts a,.cinema-play,.feed-toolbar [role=group],.search-microphone,.search-submit,.mobile-search-back,.shorts-side-actions>button>span,.channel-tab-scroll>a,.toggle-track,
+  .mobile-video-grid>div>button[title="再生リストに保存"]) {
     -webkit-backdrop-filter:none!important; backdrop-filter:none!important; background:var(--surface)!important; color:var(--ink)!important;
   }
   :root [data-layout="glass"] :is(.header-glass,.poster-glass)::after { display:none; }

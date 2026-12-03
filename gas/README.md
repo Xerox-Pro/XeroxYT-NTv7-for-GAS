@@ -1,4 +1,4 @@
-# XeroxYT-NTv7 for GAS：GitHubから自動更新
+# XeroxYT-NT2 for GAS：GitHubから自動更新
 
 ### 2026-11-17：定期通信中に旧版が残る場合
 

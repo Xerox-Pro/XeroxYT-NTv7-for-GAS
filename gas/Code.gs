@@ -3,7 +3,7 @@
  */
 function doGet(e) {
   try { return gasModule_().doGet(e); }
-  catch (_) { return HtmlService.createHtmlOutput('<h1>画面を読み込めませんでした</h1><p>GitHubの自動公開の完了とスクリプトプロパティを確認し、再読み込みしてください。</p>').setTitle('XeroxYT-NTv7 for GAS'); }
+  catch (_) { return HtmlService.createHtmlOutput('<h1>画面を読み込めませんでした</h1><p>GitHubの自動公開の完了とスクリプトプロパティを確認し、再読み込みしてください。</p>').setTitle('XeroxYT-NT2 for GAS'); }
 }
 function gasRequest(request) {
   try { return gasModule_().gasRequest(request); }

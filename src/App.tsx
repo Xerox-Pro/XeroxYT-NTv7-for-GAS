@@ -24,7 +24,7 @@ export default function App() {
       localStorage.setItem('xerox_last_service',service);
       sessionStorage.setItem(`xerox_service_page_${service}`,location.pathname+location.search+location.hash);
       const historyKey=`xerox_service_history_${service}`;let history=JSON.parse(sessionStorage.getItem(historyKey)||'[]');if(!Array.isArray(history))history=[];if(!history.some(entry=>entry.key===location.key))history=[...history,{key:location.key,path:location.pathname+location.search+location.hash}].slice(-100);sessionStorage.setItem(historyKey,JSON.stringify(history));
-      if(service!=='youtube')document.title=`${services.find(item=>item.id===service)?.name} · XeroxYT-NTv7 for GAS`;
+      if(service!=='youtube')document.title=`${services.find(item=>item.id===service)?.name} · XeroxYT-NT2 for GAS`;
     } catch {
       // Browsing still works when storage is unavailable.
     }

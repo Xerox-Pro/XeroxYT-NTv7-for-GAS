@@ -49,7 +49,7 @@ export default function LicensePage({ onBack }: LicensePageProps) {
             システム情報
           </h1>
           <p className="text-[#4a5568] text-sm sm:text-base leading-[1.7] tracking-[0.01em]">
-            XeroxYT-NTv7 for GAS プレイヤー環境設定および連携エンドポイント情報。
+            XeroxYT-NT2 for GAS プレイヤー環境設定および連携エンドポイント情報。
           </p>
         </header>
 
@@ -121,7 +121,7 @@ export default function LicensePage({ onBack }: LicensePageProps) {
 
         {/* フッター */}
         <footer className="text-center text-xs text-gray-400 py-4 border-t border-gray-100">
-          <p>XeroxYT-NTv7 for GAS</p>
+          <p>XeroxYT-NT2 for GAS</p>
         </footer>
       </div>
     </div>
