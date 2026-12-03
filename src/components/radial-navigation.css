@@ -57,6 +57,7 @@
   margin: var(--rise) var(--offset) 14px auto;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .radial-navigation-close,
@@ -104,25 +105,6 @@
 
 .radial-navigation-position[aria-hidden] .radial-navigation-tile { pointer-events: none; }
 
-
-.radial-navigation-controls {
-  position: absolute;
-  right: calc(var(--node) * .5);
-  top: calc(var(--node) + 8px);
-  display: flex;
-  gap: 6px;
-}
-
-.radial-navigation-controls button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border-subtle, #dedede);
-  border-radius: 50%;
-  background: var(--surface-panel, white);
-  color: var(--text-primary, #15151a);
-}
 
 .radial-navigation-tile {
   width: 100%;

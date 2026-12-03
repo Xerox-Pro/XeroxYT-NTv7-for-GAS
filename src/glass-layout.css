@@ -233,11 +233,20 @@
 }
 [data-view="home"] [data-home-cards]>[data-feed-entry] { min-width:0; }
 @container video-grid (min-width:660px) {
-  [data-view="home"] .mobile-video-grid[data-home-cards] { grid-template-columns:repeat(12,minmax(0,1fr)); }
-  [data-view="home"] [data-home-cards]>[data-feed-entry] { grid-column:span 4; }
-  [data-view="home"] [data-home-cards]>[data-card-size=large] { grid-column:span 6; }
-  [data-view="home"] [data-home-cards]>[data-card-size=small] { grid-column:span 3; }
-  [data-view="home"] [data-home-cards]>[data-card-size=large] h3 { font-size:clamp(17px,1.7vw,23px); }
+  [data-view="home"] .mobile-video-grid[data-home-cards] {
+    --home-card-gap: 1.5rem;
+    column-gap: var(--home-card-gap);
+    grid-template-columns:repeat(30,minmax(0,1fr));
+  }
+  [data-view="home"] [data-home-cards]>[data-feed-entry] { grid-column:span 10; }
+  [data-view="home"] [data-home-cards]>[data-card-size=large] { grid-column:span 12; }
+  [data-view="home"] [data-home-cards]>[data-card-size=small] { grid-column:span 9; }
+  /* Use the narrower card's 16:9 height for the whole featured row. */
+  :root:not([data-pref-thumbnail-size=large]) [data-view="home"] [data-home-cards]>
+    :is([data-card-size=large],[data-card-size=small]) :is(.thumbnail-frame,.home-loading-shape.aspect-video) {
+    height:calc((30cqi - .7 * var(--home-card-gap)) * 9 / 16);
+  }
+  [data-view="home"] [data-home-cards]>[data-card-size=large] h3 { font-size:clamp(16px,1.45vw,20px); }
 }
 @container video-grid (max-width:520px) {
   [data-view="home"] [data-home-cards] { column-gap:10px; row-gap:21px; }
