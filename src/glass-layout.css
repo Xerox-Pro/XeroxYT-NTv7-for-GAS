@@ -237,8 +237,11 @@
 
 :root [data-layout="glass"] [data-home-cards] { align-items:start; }
 :root [data-layout="glass"] [data-home-cards]>div { min-width:0; }
+:root [data-layout="glass"] [data-home-cards]>[data-featured] { grid-column:1 / -1; }
+:root [data-layout="glass"] [data-home-cards]>[data-featured] h3 { font-size:clamp(17px,1.7vw,23px); }
 @container video-grid (min-width:840px) {
   :root:not([data-pref-thumbnail-size=large]) [data-layout="glass"] [data-home-cards] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  :root:not([data-pref-thumbnail-size=large]) [data-layout="glass"] [data-home-cards]>[data-featured] { grid-column:span 2; grid-row:span 2; }
 }
 @container video-grid (max-width:520px) {
   :root [data-layout="glass"] [data-home-cards] { column-gap:12px; row-gap:21px; }

@@ -12,7 +12,7 @@ import {spreadHome} from './lib/homeOrder.mjs';
 import {queueIndex,shuffledQueue} from './lib/playlistPlayback.mjs';
 import {loadHomeSnapshot,saveHomeSnapshot} from './lib/homeSnapshot.mjs';
 import {useSiteAccount} from './components/AccountGate';
-import { learnSearch, learnInteraction, learnedTerms } from './lib/localRecommendations.mjs';
+import { learnSearch, learnInteraction, learnedTerms, rankCandidates } from './lib/localRecommendations.mjs';
 import { prioritizeUnshown } from './lib/recommendationImpressions.mjs';
 import { saveShortsInterest, saveVideoHashtags } from './lib/shortsInterests.mjs';
 import { loadWatchHistories, splitWatchHistory } from './lib/watchHistory.mjs';
@@ -21,7 +21,7 @@ import { loadWatchHistories, splitWatchHistory } from './lib/watchHistory.mjs';
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Routes, Route, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
@@ -1072,6 +1072,23 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const resultVideos = videos.filter(video => {if(video.isShort && !(view==='search'&&searchParams.get('type')==='shorts'))return false;if(view!=='search'||!phoneLayout)return true;if(mobileSearchFilter==='ショート')return false;const watched=watchHistory.some(item=>item.videoId===video.videoId);return mobileSearchFilter==='未視聴'?!watched:mobileSearchFilter==='視聴済み'?watched:true;});
 
   const glassHome = view === 'home' && !displayPrefs.classicLayout;
+  const featuredHomeVideos = useMemo(() => {
+    const featured = new Set<string>();
+    if (!glassHome || feedList) return featured;
+
+    const candidates = videos.filter(video => !video.isShort);
+    const seen = watchHistory.map(item => item.videoId);
+    // Keep the original rhythm of two large cards per twelve recommendations.
+    for (let start = 0; start < candidates.length; start += 12) {
+      for (const offset of [0, 7]) {
+        const nearby = candidates.slice(start + offset, start + offset + 3)
+          .filter(video => !video.playlistId && (!video.type || video.type === 'video'));
+        const [pick] = rankCandidates(nearby, {seen, seed:'home-feed', recordDebug:false});
+        if (pick) featured.add(pick.videoId);
+      }
+    }
+    return featured;
+  }, [glassHome, feedList, videos, watchHistory]);
   const shortsInsideFeed = glassHome && resultVideos.length > 0;
   const showFirstShelf = !displayPrefs.hideShorts && (view === 'home' ? googleStatusReady : view === 'search' && !hasSearchFilters);
   const firstShortsShelf = showFirstShelf && <ShortsShelf
@@ -1391,7 +1408,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               {/* 動画リスト */}
               <div data-home-cards={glassHome && !feedList || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                 {resultVideos.map((video, idx) => (
-                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry>
+                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry data-featured={featuredHomeVideos.has(video.videoId) || undefined}>
                     <VideoCard
                       video={video}
                       animateEntry={false}
