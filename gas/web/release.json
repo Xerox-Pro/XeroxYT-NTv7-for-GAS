@@ -1,12 +1,10 @@
 {
   "version": 1,
-  "entry": "app-B6adeTny.js",
-  "css": "style-CDnlyY31.css",
+  "entry": "app-Dm_C_a2-.js",
+  "css": "style-0-uViQat.css",
   "appHtml": "server/App.html",
   "server": "server-runtime.json",
   "serverHash": "6d3dc8bcd7134cfc17862d4337fa8476242d1de8b8051a4dca27a027f73d4e14",
-  "builtAt": 1796279939446,
-  "source": "db3af51afede98655a9bf33b360736d517aec578",
-  "revision": "ef1813c8f108710db84e2f8707a00bc3283f0eaa",
-  "publishedAt": 1796279946034
+  "builtAt": 1796280765031,
+  "source": "3497a9c6c5fe7b12bcb81d566940e2a64bdf670f"
 }
