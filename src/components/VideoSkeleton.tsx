@@ -7,7 +7,7 @@ export default function VideoSkeleton({ count = 12, home, gridClassName = "mobil
     <div className="video-grid-region p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto bg-white min-h-screen" data-home-loading={home || undefined}>
       {home && <span className="sr-only" role="status">おすすめの動画を読み込み中</span>}
       {featuredHome && <div className="home-loading-shape home-loading-heading" aria-hidden="true"/>}
-      <div className={gridClassName} data-home-cards={!!home && home !== "list" || undefined} data-feed-list={home === "list" || undefined} aria-hidden={home || undefined}>
+      <div className={gridClassName} data-home-cards={!!home && home !== "list" || undefined} data-feed-list={home === "list" || undefined} aria-hidden={!!home || undefined}>
         {Array.from({ length: count }).map((_, i) => (
           <div key={i} className="flex flex-col select-none" data-feed-entry={home || undefined}
             data-card-size={featuredHome ? (i === 0 ? 'large' : i < 3 ? 'small' : 'normal') : undefined}>
