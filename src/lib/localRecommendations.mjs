@@ -48,7 +48,7 @@ export function topicScores(short=false) {
 export function learnedTerms(short=false,limit=5) {
   return [...topicScores(short)].filter(([term,score])=>score>0.3&&!stop.has(term.replace(/^#/,''))).sort((a,b)=>b[1]-a[1]).slice(0,limit).map(([term])=>term);
 }
-export function rankCandidates(videos,{short=false,seed='local',seen=[]}={}) {
+export function rankCandidates(videos,{short=false,seed='local',seen=[],recordDebug=true}={}) {
   const scores=topicScores(short);
   const model=readLocalModel(); const channels=new Map();
   for(const [lane,factor] of short?[[model.normal,0.65],[model.short,1]]:[[model.normal,1]]) for(const row of Object.values(lane)) { if(row.channel) channels.set(row.channel,(channels.get(row.channel)||0)+row.score*decay(row)*factor); }
@@ -65,7 +65,7 @@ export function rankCandidates(videos,{short=false,seed='local',seen=[]}={}) {
     const pick=result.length%5===4?[...options].sort((a,b)=>noise(b.v.videoId)-noise(a.v.videoId))[0]:options[0];
     result.push(pick.v);last=String(pick.v.authorId||pick.v.author||pick.v.videoId);pool.splice(pool.indexOf(pick),1);
   }
-  try { localStorage.setItem(`${storeKey()}_debug_${short?'short':'normal'}`, JSON.stringify({at:Date.now(),videos:result.slice(0,50).map((v,i)=>({rank:i+1,title:v.title,author:v.author,score:Number(score(v).toFixed(3)),seen:seenSet.has(v.videoId),terms:features(v).filter(t=>(scores.get(t)||0)!==0)}))})); } catch {}
+  if (recordDebug) try { localStorage.setItem(`${storeKey()}_debug_${short?'short':'normal'}`, JSON.stringify({at:Date.now(),videos:result.slice(0,50).map((v,i)=>({rank:i+1,title:v.title,author:v.author,score:Number(score(v).toFixed(3)),seen:seenSet.has(v.videoId),terms:features(v).filter(t=>(scores.get(t)||0)!==0)}))})); } catch {}
   return result;
 }
 export function createPlaybackTracker(video,commit=learnInteraction) {
