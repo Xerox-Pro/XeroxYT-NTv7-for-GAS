@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {buildAnkiDocument} from '../src/anki/document.mjs';
-import {serviceForPath} from '../src/social/services.mjs';
+import {services,serviceForPath} from '../src/social/services.mjs';
 const read=name=>readFile(new URL('../src/anki/original/'+name+'.txt',import.meta.url),'utf8');
 const [homeHtml,studyHtml,css,editor,storage,create,library,share,study]=await Promise.all(['index.html','study.html','style.css','editor.js','storage.js','create.js','library.js','share.js','study.js'].map(read));
 const original={homeHtml,studyHtml,css,editor,storage,create,library,share,study};
 test('Anki is an internal GAS app with preserved original UI and no external document redirect',async()=>{
  assert.equal(serviceForPath('/anki/study'),'anki');
  const main=await readFile(new URL('../src/MainApp.tsx',import.meta.url),'utf8');
- assert.match(main,/to="\/anki"/);
+ assert.equal(services.find(service=>service.id==='anki')?.home,'/anki');
+ assert.doesNotMatch(main,/cinema-study|暗記ペンを開く/);
  assert.doesNotMatch(main,/href="https:\/\/xeroxapp045\.vercel\.app/);
  const html=buildAnkiDocument({...original,id:null,libraryView:true});
  const doc=new JSDOM(html).window.document;

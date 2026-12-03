@@ -81,14 +81,6 @@
 :root [data-layout="glass"] .cinema-genres button { background:var(--hover); color:var(--ink); border:0; border-radius:9px; }
 :root [data-layout="glass"] .cinema-genres button:has(>div) { color:var(--paper); }
 :root [data-layout="glass"] .cinema-genres button>div { border-radius:inherit; background:var(--ink); }
-:root [data-layout="glass"] .cinema-study { grid-template-columns:1fr auto; padding:12px 16px; margin-inline:clamp(16px,3vw,46px); border:1px solid var(--line)!important; border-radius:12px; background:var(--surface)!important; color:var(--ink)!important; box-shadow:none; }
-:root [data-layout="glass"] .cinema-study>div { display:flex; align-items:center; flex-wrap:wrap; gap:5px 14px; }
-:root [data-layout="glass"] .cinema-study>div>div { margin:0; color:var(--muted); }
-:root [data-layout="glass"] .cinema-study>div>div span { color:inherit; }
-:root [data-layout="glass"] .cinema-study>div>p { flex-basis:100%; margin:0; }
-:root [data-layout="glass"] .cinema-study>div>div:nth-of-type(2) { display:none; }
-:root [data-layout="glass"] .cinema-study>div>span { margin:0; padding:5px 0; background:transparent; color:var(--accent); }
-:root [data-layout="glass"] .cinema-study svg { width:72px; height:auto; }
 .cinema-feed-title,.related-heading { font-size:clamp(20px,2.1vw,29px); }
 .cinema-feed-title { margin:6px 0 16px; }
 :root [data-layout="glass"] .video-card { background:transparent!important; border:0; box-shadow:none; gap:0; }
