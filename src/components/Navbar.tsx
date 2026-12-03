@@ -3,7 +3,7 @@ import { useDeviceProfile } from '../lib/deviceProfile';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { PanelLeftOpen, PanelLeftClose, Search, Mic, Video, Bell, LogIn, LogOut, User, Settings, Sparkles, History, X, Play, Zap, CheckCircle2, ArrowRight, ScrollText } from 'lucide-react';
+import { Search, Mic, Video, Bell, LogIn, LogOut, User, Settings, Sparkles, History, X, Play, Zap, CheckCircle2, ArrowRight, ScrollText } from 'lucide-react';
 import Avatar from './Avatar';
 import { UserInfo } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -13,8 +13,7 @@ import { parseYouTubeUrl, YouTubeUrlParseResult, fetchJSON, formatDuration } fro
 interface NavbarProps {
   onSearch: (q: string) => void;
   onHome: () => void;
-  toggleSidebar: () => void;
-  sidebarOpen: boolean;
+  navigationButton: React.ReactNode;
   initialSearchQuery: string;
   onGoogleLogin?:()=>void;
   googleLinked?:boolean;
@@ -23,8 +22,7 @@ interface NavbarProps {
 export default function Navbar({ 
   onSearch, 
   onHome, 
-  toggleSidebar,
-  sidebarOpen,
+  navigationButton,
   initialSearchQuery,
   onGoogleLogin,
   googleLinked=false
@@ -678,15 +676,7 @@ export default function Navbar({
 
         {account && <button className="navbar-account" aria-label="マイページを開く" title={profile.name} onClick={()=>navigate('/feed/library')}>{profile.avatar ? <img src={profile.avatar} alt=""/> : <User size={22}/>}</button>}
       </div>
-      <motion.button
-        onClick={toggleSidebar}
-        whileTap={{ scale: 0.88 }}
-        className="navbar-menu p-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 text-gray-800"
-        type="button" aria-controls="video-sidebar" aria-expanded={sidebarOpen}
-        aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'} title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-      >
-        {sidebarOpen ? <PanelLeftClose size={22}/> : <PanelLeftOpen size={22}/>}
-      </motion.button>
+      {navigationButton}
     </header>
   );
 }
