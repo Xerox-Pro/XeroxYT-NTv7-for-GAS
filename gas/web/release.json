@@ -1,12 +1,10 @@
 {
   "version": 1,
-  "entry": "app-CRXKUPv0.js",
-  "css": "style-CRJkDFKj.css",
+  "entry": "app-Bku-GnkS.js",
+  "css": "style-UgY1GA4J.css",
   "appHtml": "server/App.html",
   "server": "server-runtime.json",
   "serverHash": "99932a60352d873f92c9fbd3c7958e6d8199e6f80afc9ef585d3735a136ad468",
-  "builtAt": 1796303024359,
-  "source": "3fc1e47d1893117bce35d4888e90df44e192f5f6",
-  "revision": "3648566659d14b51f67b5ce17aaa6201cbd70ee5",
-  "publishedAt": 1796303031573
+  "builtAt": 1796303885387,
+  "source": "ef947237b0e975230a528b3e82cd7cff80bc0055"
 }
