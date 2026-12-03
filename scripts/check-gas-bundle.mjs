@@ -99,18 +99,6 @@ try{
   button().click();await until(()=>w.document.body.textContent.includes('Pagination video 2'));
   const page2=calls.filter(call=>/recommendations\?.*page=2(?:&|$)/.test(call.path));
   assert.equal(page2.length,2);assert.equal(page2[0].path,page2[1].path);
-   w.document.querySelector('button[aria-label="アプリ一覧を開く"]').click();
-   const anki=()=>[...w.document.querySelectorAll('.app-picker-grid button')].find(node=>node.textContent.includes('デジタル暗記ペン'));
-   await until(anki);
-   anki().click();
-   await until(()=>w.document.querySelector('iframe[title="デジタル暗記ペン"]'));
-   assert.equal(w.location.hash,'#/anki');
-   assert.equal(w.location.pathname,'/userCodeAppPanel');
-   const frame=w.document.querySelector('iframe[title="デジタル暗記ペン"]');
-   assert.match(frame.getAttribute('srcdoc')||'',/id="upload"/);
-   assert.equal(frame.getAttribute('src'),null);
-   w.location.hash='/';
-   await until(()=>w.document.querySelector('.app-navbar .radial-menu-trigger'));
    assert.equal(w.document.querySelector('#video-sidebar, .mobile-bottom-nav'),null);
    const navigation=w.document.querySelector('#xerox-page-navigation');
    const menu=w.document.querySelector('.app-navbar .radial-menu-trigger');
@@ -131,7 +119,18 @@ try{
    previous.click();
    await until(()=>visibleLinks().map(link=>link.hash).join()===initialLinks.join());
    subscriptions.click();
-   await until(()=>w.location.hash==='#/feed/subscriptions' && !navigation.open);
+   await until(()=>w.location.hash==='#/feed/subscriptions' && !navigation.open &&
+     w.document.querySelector('[data-view="subscriptions"]'));
+   w.document.querySelector('button[aria-label="アプリ一覧を開く"]').click();
+   const anki=()=>[...w.document.querySelectorAll('.app-picker-grid button')].find(node=>node.textContent.includes('デジタル暗記ペン'));
+   await until(anki);
+   anki().click();
+   await until(()=>w.document.querySelector('iframe[title="デジタル暗記ペン"]'));
+   assert.equal(w.location.hash,'#/anki');
+   assert.equal(w.location.pathname,'/userCodeAppPanel');
+   const frame=w.document.querySelector('iframe[title="デジタル暗記ペン"]');
+   assert.match(frame.getAttribute('srcdoc')||'',/id="upload"/);
+   assert.equal(frame.getAttribute('src'),null);
  }
  w.location.hash='/settings';
  await until(()=>w.document.querySelector('.display-settings'));
