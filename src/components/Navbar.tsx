@@ -1,10 +1,9 @@
-import SearchRim from './SearchRim';
 import AppSwitcher from './AppSwitcher';
 import { useDeviceProfile } from '../lib/deviceProfile';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, Search, Mic, Video, Bell, LogIn, LogOut, User, Settings, Sparkles, History, X, Play, Zap, CheckCircle2, ArrowRight, ScrollText } from 'lucide-react';
+import { PanelLeftOpen, PanelLeftClose, Search, Mic, Video, Bell, LogIn, LogOut, User, Settings, Sparkles, History, X, Play, Zap, CheckCircle2, ArrowRight, ScrollText } from 'lucide-react';
 import Avatar from './Avatar';
 import { UserInfo } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -15,7 +14,7 @@ interface NavbarProps {
   onSearch: (q: string) => void;
   onHome: () => void;
   toggleSidebar: () => void;
-  glassRefraction?: boolean;
+  sidebarOpen: boolean;
   initialSearchQuery: string;
   onGoogleLogin?:()=>void;
   googleLinked?:boolean;
@@ -25,7 +24,7 @@ export default function Navbar({
   onSearch, 
   onHome, 
   toggleSidebar,
-  glassRefraction,
+  sidebarOpen,
   initialSearchQuery,
   onGoogleLogin,
   googleLinked=false
@@ -408,17 +407,18 @@ export default function Navbar({
         )}
       </AnimatePresence>
 
-      {/* 左側: YouTubeロゴ + ハンバーガーメニュー */}
+      {/* 左側: サイドバー切り替え + YouTubeロゴ */}
       <div className="navbar-brand flex items-center gap-4 shrink-0">
-        <AppSwitcher/>
         <motion.button 
           onClick={toggleSidebar} 
           whileTap={{ scale: 0.88 }}
           className="navbar-menu p-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 text-gray-800"
-          aria-label="メニュー" title="メニュー"
+          type="button" aria-controls="video-sidebar" aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'} title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
         >
-          <Menu size={22} strokeWidth={2} />
+          {sidebarOpen ? <PanelLeftClose size={22}/> : <PanelLeftOpen size={22}/>}
         </motion.button>
+        <AppSwitcher/>
       </div>
       
       {/* 中央: 検索バー + マイク */}
@@ -426,7 +426,6 @@ export default function Navbar({
 <button className="mobile-search-back" aria-label="検索を閉じる" onClick={()=>{setIsSearchFocused(false);setMobileSearch(false);if(['/search','/results'].includes(location.pathname)){if(window.history.state?.idx>0)navigate(-1);else navigate('/');}}}><ArrowRight className="rotate-180" size={23}/></button>
         <form onSubmit={handleSubmit} className="w-full flex items-center">
           <div className="search-input-shell flex w-full bg-white rounded-full border border-gray-300 focus-within:border-gray-500 focus-within:shadow-inner shadow-xs transition-all duration-150">
-            {glassRefraction !== undefined && <SearchRim nativeRefraction={glassRefraction}/>}
             <div className="flex-1 flex items-center pl-4 pr-1">
               <input
                 ref={inputRef}

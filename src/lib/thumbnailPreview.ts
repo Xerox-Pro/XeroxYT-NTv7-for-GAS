@@ -1,19 +1,20 @@
-import {GIFEncoder, applyPalette, quantize} from 'gifenc';
+import GifWorker from './thumbnailGif.worker?worker&inline';
 
-const previews = new Map<string, Blob>();
+const previews = new Map<string, Blob[]>();
 const failures = new Map<string, number>();
 const frameWidths = {sd:640, hq:480, mq:240} as const;
 
 async function loadFrame(id: string, frame: number, quality: keyof typeof frameWidths, signal: AbortSignal) {
   const response = await fetch(`https://i.ytimg.com/vi/${id}/${quality}${frame}.jpg`, {signal, credentials:'omit', referrerPolicy:'no-referrer'});
   if (!response.ok) throw new Error('Frame unavailable');
-  const url = URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
     if (image.naturalWidth < frameWidths[quality]) throw new Error('Placeholder frame');
-    return image;
+    return {blob, width:image.naturalWidth};
   } finally { URL.revokeObjectURL(url); }
 }
 
@@ -33,8 +34,29 @@ async function loadScenes(id: string, signal: AbortSignal, poster: boolean) {
   return Promise.all([1, 2, 3].map(n => loadFrame(id, n, 'mq', signal)));
 }
 
-// Build a real animated GIF from the public scene thumbnails without starting a player.
-export async function thumbnailGif(id: string, signal: AbortSignal, poster = false): Promise<Blob | undefined> {
+// Some GAS/browser configurations disallow blob workers. Keep the decoded scene
+// images in that case; CSS can cycle them without encoding on the main thread.
+function encodePreview(frames: Blob[], width:number, colors:number, signal:AbortSignal): Promise<Blob[]> {
+  if (signal.aborted || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return Promise.resolve(frames);
+  return new Promise(resolve => {
+    let worker: Worker | undefined;
+    function finish(result:Blob[]) {
+      signal.removeEventListener('abort', abort);
+      worker?.terminate();
+      resolve(result);
+    }
+    function abort() { finish([]); }
+    try {
+      worker = new GifWorker();
+      signal.addEventListener('abort', abort, {once:true});
+      worker.onmessage = ({data}) => finish(data instanceof Blob ? [data] : frames);
+      worker.onerror = event => { event.preventDefault(); finish(frames); };
+      worker.postMessage({frames, width, colors});
+    } catch { finish(frames); }
+  });
+}
+
+export async function thumbnailFrames(id: string, signal: AbortSignal, poster = false): Promise<Blob[] | undefined> {
   const key = (poster ? 'poster:' : 'card:') + id;
   if (!/^[\w-]{11}$/.test(id) || (failures.get(key) ?? 0) > Date.now()) return;
   const saved = previews.get(key);
@@ -42,30 +64,12 @@ export async function thumbnailGif(id: string, signal: AbortSignal, poster = fal
   try {
     const frames = await loadScenes(id, signal, poster);
     if (signal.aborted) return;
-    const width = poster ? Math.min(640, ...frames.map(frame => frame.naturalWidth)) : 256;
-    const height = Math.round(width * 9 / 16);
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d', {willReadFrequently:true});
-    if (!ctx) return;
-    const gif = GIFEncoder();
-    for (const frame of frames) {
-      // Yield between frames so a tap or scroll can cancel remaining work.
-      await new Promise(resolve => setTimeout(resolve, 0));
-      if (signal.aborted) return;
-      const sourceHeight = Math.min(frame.naturalHeight, frame.naturalWidth * 9 / 16);
-      const sourceWidth = sourceHeight * 16 / 9;
-      ctx.drawImage(frame, (frame.naturalWidth - sourceWidth) / 2, (frame.naturalHeight - sourceHeight) / 2,
-        sourceWidth, sourceHeight, 0, 0, width, height);
-      const pixels = ctx.getImageData(0, 0, width, height).data;
-      const palette = quantize(pixels, poster ? 256 : 128);
-      gif.writeFrame(applyPalette(pixels, palette), width, height, {palette, delay:750, repeat:0});
-    }
-    gif.finish();
-    const blob = new Blob([gif.bytes()], {type:'image/gif'});
+    const width = poster ? Math.min(640, ...frames.map(frame => frame.width)) : 256;
+    const result = await encodePreview(frames.map(frame => frame.blob), width, poster ? 256 : 128, signal);
+    if (signal.aborted || !result.length) return;
     if (previews.size >= 20) previews.delete(previews.keys().next().value!);
-    previews.set(key, blob);
-    return blob;
+    previews.set(key, result);
+    return result;
   } catch {
     if (!signal.aborted) {
       if (failures.size >= 100) failures.delete(failures.keys().next().value!);
@@ -80,7 +84,6 @@ const candidates = new Map<Element, Candidate>();
 let observer: IntersectionObserver | undefined;
 let current: Element | undefined;
 let delay: ReturnType<typeof setTimeout>;
-let raf = 0;
 let motion: MediaQueryList | undefined;
 
 function nearest() {
@@ -101,16 +104,13 @@ function schedule() {
     candidates.get(current)?.activate(false);
     current = undefined;
   }
-  cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(() => {
-    delay = setTimeout(() => {
-      const next = nearest();
-      if (current === next) return;
-      if (current) candidates.get(current)?.activate(false);
-      current = next;
-      if (next) candidates.get(next)?.activate(true);
-    }, 450);
-  });
+  delay = setTimeout(() => {
+    const next = nearest();
+    if (current === next) return;
+    if (current) candidates.get(current)?.activate(false);
+    current = next;
+    if (next) candidates.get(next)?.activate(true);
+  }, 450);
 }
 export function observePreview(element: Element, activate: Candidate['activate']) {
   if (typeof IntersectionObserver === 'undefined') return;
@@ -135,7 +135,7 @@ export function observePreview(element: Element, activate: Candidate['activate']
     if (current === element) current = undefined;
     if (candidates.size) { schedule(); return; }
     observer?.disconnect(); observer = undefined;
-    clearTimeout(delay); cancelAnimationFrame(raf);
+    clearTimeout(delay);
     window.removeEventListener('scroll', schedule, true);
     document.removeEventListener('visibilitychange', schedule);
     motion?.removeEventListener('change', schedule);

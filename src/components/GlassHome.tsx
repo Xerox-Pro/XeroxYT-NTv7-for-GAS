@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {History, Library, Play, Settings2, TvMinimalPlay} from 'lucide-react';
 import {findResumeItems} from '../lib/playbackPosition.mjs';
@@ -6,7 +6,6 @@ import type {Video, WatchHistoryItem} from '../types';
 import {formatDuration} from '../utils';
 import ThumbnailPreview from './ThumbnailPreview';
 import VideoThumbnail from './VideoThumbnail';
-import rimMap from '../assets/lens-rim.svg?inline';
 
 const shortcuts = [
   {to: '/feed/library', label: 'ライブラリ', Icon: Library},
@@ -16,7 +15,6 @@ const shortcuts = [
 ];
 
 interface Props {
-  nativeRefraction: boolean;
   history: WatchHistoryItem[];
   videos: Video[];
   onPlay: (id: string, video?: Video) => void;
@@ -24,51 +22,7 @@ interface Props {
 
 type Pick = {id: string; title: string; author: string; image?: string; time?: number; video?: Video};
 
-// The red and green channels move only the curved rim of the lens.
-// Technique: https://kube.io/blog/liquid-glass-css-svg/
-export function GlassLens() {
-  return <svg className="cinema-filter" width="0" height="0" aria-hidden="true" focusable="false">
-    <defs><filter id="cinema-rim" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
-      <feImage href={rimMap} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="rim"/>
-      <feDisplacementMap in="SourceGraphic" in2="rim" scale=".92" xChannelSelector="R" yChannelSelector="G"/>
-    </filter></defs>
-  </svg>;
-}
-
-// WebKit can filter an image layer even where SVG backdrop filtering is unavailable.
-function PosterLens() {
-  const layer = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const pane = layer.current;
-    const poster = pane?.closest<HTMLElement>('.cinema-poster');
-    const art = poster?.querySelector<HTMLElement>('.cinema-art');
-    if (!pane || !poster || !art) return;
-    function align() {
-      if (!pane || !poster || !art) return;
-      const image = art.querySelector<HTMLImageElement>('.thumbnail-preview img') ?? art.querySelector('img');
-      if (!image?.currentSrc) return;
-      const rect = poster.getBoundingClientRect();
-      const glass = pane.getBoundingClientRect();
-      const copy = pane.firstElementChild as HTMLImageElement;
-      if (copy.src !== image.currentSrc) copy.src = image.currentSrc;
-      Object.assign(copy.style, {
-        width: rect.width + 'px', height: rect.height + 'px',
-        left: (rect.left - glass.left) + 'px', top: (rect.top - glass.top) + 'px',
-      });
-    }
-    const sizes = new ResizeObserver(align);
-    sizes.observe(poster);
-    sizes.observe(pane);
-    const images = new MutationObserver(align);
-    images.observe(art, {subtree:true, childList:true, attributes:true, attributeFilter:['src','srcset']});
-    art.addEventListener('load', align, true);
-    align();
-    return () => { sizes.disconnect(); images.disconnect(); art.removeEventListener('load', align, true); };
-  }, []);
-  return <span className="poster-lens" aria-hidden="true"><span ref={layer}><img alt=""/></span></span>;
-}
-
-export default function GlassHome({history, videos, onPlay, nativeRefraction}: Props) {
+export default function GlassHome({history, videos, onPlay}: Props) {
   const picks = useMemo(() => {
     const items: Pick[] = findResumeItems(history).map(({video, time}) => ({
       id: video.videoId, title: video.title, author: video.author, image: video.thumbnailUrl, time
@@ -93,7 +47,7 @@ export default function GlassHome({history, videos, onPlay, nativeRefraction}: P
       <article className="cinema-poster" aria-live="polite">
         <div className="cinema-art" key={pick.id}><VideoThumbnail preferMaxResolution videoId={pick.id} fallback={pick.image} sizes="(max-width: 700px) 100vw, 65vw"/>{!pick.video?.isLive && !pick.video?.isLiveContent && <ThumbnailPreview id={pick.id} poster/>}</div>
         <div className="cinema-caption">
-          {!nativeRefraction && <PosterLens key={pick.id}/>}
+          <span aria-hidden="true" className="liquid-glass poster-glass"/>
           <div className="cinema-credit"><p>{pick.author}</p><h2>{pick.title}</h2></div>
           <button className="cinema-play" onClick={() => onPlay(pick.id, pick.video)}>
             <Play size={16} fill="currentColor" aria-hidden="true"/>
