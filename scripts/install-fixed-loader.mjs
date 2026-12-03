@@ -23,7 +23,7 @@ function sources(dir) {
       if (file.name.startsWith('.')) continue;
       const name = prefix + file.name;
       if (file.isDirectory()) collect(join(path, file.name), name + '/');
-      else result.set(name, readFileSync(join(path, file.name), 'utf8'));
+      else result.set(name, readFileSync(join(path, file.name), 'utf8').replace(/\r\n/g, '\n'));
     }
   }
   collect(dir, '');
@@ -73,7 +73,7 @@ async function install() {
     if (!project) throw Error('このアカウントで指定URLを管理できません。GAS所有者でログインするか、URLの後にスクリプトIDを指定してください。');
 
     const published = snapshot(project, 'published', live.versionNumber);
-    const loader = readFileSync(new URL('../gas/Code.gs', import.meta.url), 'utf8');
+    const loader = readFileSync(new URL('../gas/Code.gs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     const entrypoints = [...published.files].filter(([name, text]) =>
       /\.(gs|js)$/i.test(name) && /function\s+doGet\s*\(/.test(text) && /function\s+gasRequest\s*\(/.test(text));
     if (entrypoints.length !== 1) throw Error('公開中のXeroxYT用エントリーポイントを特定できません。');

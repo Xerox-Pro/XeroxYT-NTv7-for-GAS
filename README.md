@@ -36,7 +36,7 @@ ASSET_REPOを未設定で旧コードの既定値を利用している場合は�
 
 ## GASエディタを開かずに既存のURLを固定する
 
-GASのプロジェクト所有者がPCで一度実行します。Node.js 22以降が必要です。リポジトリをダウンロード・展開し、`README.md` があるフォルダで次を実行します。
+GASのプロジェクト所有者がPCで一度実行します。Node.js 22以降が必要です。リポジトリをダウンロード・展開し、Windowsなら `install-gas.cmd` をダブルクリックします。macOS・Linuxでは `README.md` があるフォルダで次を実行します。
 
 ```sh
 npm exec --yes --package=@google/clasp@3.4.1 -- node scripts/install-fixed-loader.mjs
