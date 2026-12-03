@@ -14,9 +14,10 @@ interface VideoCardProps {
   onSelectChannel?: (channelIdOrName: string) => void;
   hideChannelInfo?: boolean;
   preferMaxResolution?: boolean;
+  animateEntry?: boolean;
 }
 
-const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, hideChannelInfo, preferMaxResolution }) => {
+const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, hideChannelInfo, preferMaxResolution, animateEntry = true }) => {
   const isPlaylist = video.type === 'playlist' || video.type === 'mix' || !!video.playlistId;
   const initialThumb = video.videoThumbnails?.[0]?.url || (video.videoId ? `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg` : '');
   const [imgSrc, setImgSrc] = useState(initialThumb);
@@ -51,7 +52,7 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
   };
 
   return (
-    <motion.div data-physics-piece
+    <motion.div data-feed-entry={animateEntry || undefined} data-physics-piece
       viewport={{ once: true, amount: 0.6 }}
       onViewportEnter={() => { if (!video.isShort) recordImpression(video.videoId); }}
       whileHover={{ y: -3 }}

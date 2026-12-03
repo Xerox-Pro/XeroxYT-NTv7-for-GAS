@@ -6,7 +6,7 @@ import type {Video, WatchHistoryItem} from '../types';
 import {formatDuration} from '../utils';
 import ThumbnailPreview from './ThumbnailPreview';
 import VideoThumbnail from './VideoThumbnail';
-import rimMap from '../assets/lens-rim.png?inline';
+import rimMap from '../assets/lens-rim.svg?inline';
 
 const shortcuts = [
   {to: '/feed/library', label: 'ライブラリ', Icon: Library},
@@ -30,7 +30,7 @@ export function GlassLens() {
   return <svg className="cinema-filter" width="0" height="0" aria-hidden="true" focusable="false">
     <defs><filter id="cinema-rim" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
       <feImage href={rimMap} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="rim"/>
-      <feDisplacementMap in="SourceGraphic" in2="rim" scale=".54" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="rim" scale=".92" xChannelSelector="R" yChannelSelector="G"/>
     </filter></defs>
   </svg>;
 }
@@ -91,7 +91,7 @@ export default function GlassHome({history, videos, onPlay, nativeRefraction}: P
     </header>
     {pick && <div className="cinema-program">
       <article className="cinema-poster" aria-live="polite">
-        <div className="cinema-art" key={pick.id}><VideoThumbnail videoId={pick.id} fallback={pick.image} sizes="(max-width: 700px) 100vw, 65vw"/>{!pick.video?.isLive && !pick.video?.isLiveContent && <ThumbnailPreview id={pick.id}/>}</div>
+        <div className="cinema-art" key={pick.id}><VideoThumbnail preferMaxResolution videoId={pick.id} fallback={pick.image} sizes="(max-width: 700px) 100vw, 65vw"/>{!pick.video?.isLive && !pick.video?.isLiveContent && <ThumbnailPreview id={pick.id} poster/>}</div>
         <div className="cinema-caption">
           {!nativeRefraction && <PosterLens key={pick.id}/>}
           <div className="cinema-credit"><p>{pick.author}</p><h2>{pick.title}</h2></div>
