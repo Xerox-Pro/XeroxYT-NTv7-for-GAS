@@ -6,5 +6,7 @@
   "server": "server-runtime.json",
   "serverHash": "99932a60352d873f92c9fbd3c7958e6d8199e6f80afc9ef585d3735a136ad468",
   "builtAt": 1796305162637,
-  "source": "b8caf015634d5da757e696f0099ddba2e04f937a"
+  "source": "b8caf015634d5da757e696f0099ddba2e04f937a",
+  "revision": "f42391681f6a5dc9c2f28ea81acb67452ac2967c",
+  "publishedAt": 1796305170152
 }
