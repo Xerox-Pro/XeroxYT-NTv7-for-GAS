@@ -56,6 +56,7 @@
   height: calc(var(--radius) + var(--node));
   margin: var(--rise) var(--offset) 14px auto;
   touch-action: none;
+  user-select: none;
 }
 
 .radial-navigation-close,
@@ -95,13 +96,14 @@
 
 .radial-navigation-position {
   transform: rotate(calc(-1 * var(--angle))) translateX(calc(-1 * var(--radius))) rotate(var(--angle));
+  opacity: var(--menu-opacity, 1);
   transition: transform 280ms cubic-bezier(.18,.76,.24,1), opacity 180ms ease, visibility 180ms;
 }
 
-.radial-navigation-position[aria-hidden] {
-  opacity: 0;
-  visibility: hidden;
-}
+.radial-navigation-orbit[data-dragging] .radial-navigation-position { transition: none; }
+
+.radial-navigation-position[aria-hidden] .radial-navigation-tile { pointer-events: none; }
+
 
 .radial-navigation-controls {
   position: absolute;

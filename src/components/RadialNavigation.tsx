@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, type CSSProperties, type MouseEvent, type Ref} from 'react';
+import {useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type Ref} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Bell, ChevronLeft, ChevronRight, Folder, History, Home, MessageCircle, PlaySquare, Settings, ShieldCheck, Wrench, X, Zap} from 'lucide-react';
 import './radial-navigation.css';
@@ -33,7 +33,8 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
 }) {
   const [unread, setUnread] = useState(0);
   const [rotation, setRotation] = useState(0);
-  const swipeStart = useRef<{x: number; y: number} | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{id: number; x: number; y: number; rotation: number; active: boolean} | null>(null);
   const links = showSystemSettings ? [...pageLinks, system] : pageLinks;
   const count = links.length;
   const wrap = (index: number) => (index % count + count) % count;
@@ -56,11 +57,12 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
   }
 
   function renderLink({path, label, view, Icon}: typeof system, index: number) {
-    const slot = wrap(index - rotation);
-    const visible = slot < visibleCount;
-    const angle = (slot === count - 1 ? -1 : Math.min(slot, visibleCount)) * 30;
+    const slot = wrap(index - rotation + 1) - 1;
+    const opacity = Math.max(0, Math.min(1, 1 + slot, visibleCount - slot));
+    const visible = opacity >= .5;
+    const angle = Math.min(slot, visibleCount) * 30;
     return <div key={path} className="radial-navigation-position"
-      aria-hidden={!visible || undefined} style={{'--angle': `${angle}deg`} as CSSProperties}>
+      aria-hidden={!visible || undefined} style={{'--angle': `${angle}deg`, '--menu-opacity': opacity} as CSSProperties}>
       <Link to={path} className="radial-navigation-tile" aria-current={currentView === view ? 'page' : undefined}
         tabIndex={visible ? undefined : -1} onClick={event => select(event, view)}>
         <Icon size={20} aria-hidden="true" />
@@ -70,10 +72,17 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
     </div>;
   }
 
+  function finishDrag(event: PointerEvent<HTMLElement>) {
+    const current = drag.current;
+    if (current?.id !== event.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+  }
+
   return <dialog id={navigationDialogId} ref={dialogRef} className="radial-navigation" aria-label="ページメニュー"
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}
     onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); onClose(); } }}>
-    <nav className="radial-navigation-orbit" aria-label="移動先"
+    <nav className="radial-navigation-orbit" aria-label="移動先" data-dragging={dragging || undefined}
       onKeyDown={event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
@@ -81,19 +90,28 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
         event.currentTarget.querySelector<HTMLButtonElement>(direction < 0 ? '[data-previous]' : '[data-next]')?.focus();
         rotate(direction);
       }}
-      onTouchStart={event => {
-        const touch = event.touches[0];
-        swipeStart.current = event.touches.length === 1 ? {x:touch.clientX,y:touch.clientY} : null;
+      onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
+        drag.current = {id:event.pointerId, x:event.clientX, y:event.clientY, rotation, active:false};
       }}
-      onTouchCancel={() => { swipeStart.current = null; }}
-      onTouchEnd={event => {
-        const start = swipeStart.current;
-        swipeStart.current = null;
-        if (!start) return;
-        const touch = event.changedTouches[0];
-        const distance = (start.x - touch.clientX) + (touch.clientY - start.y);
-        if (Math.abs(distance) >= 32) rotate(Math.sign(distance));
-      }}>
+      onPointerMove={event => {
+        const current = drag.current;
+        if (!current || current.id !== event.pointerId) return;
+        const dx = event.clientX - current.x;
+        const dy = event.clientY - current.y;
+        if (!current.active) {
+          if (Math.hypot(dx, dy) < 8) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          current.active = true;
+          setDragging(true);
+        }
+        const radius = event.currentTarget.getBoundingClientRect().width * .75;
+        setRotation(wrap(current.rotation - (dy + dx) / (radius * .6)));
+      }}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onLostPointerCapture={finishDrag}
+      onPointerLeave={event => { if (!drag.current?.active) finishDrag(event); }}>
       <button autoFocus type="button" className="radial-navigation-close" onClick={onClose} aria-label="ページメニューを閉じる">
         <X size={23} aria-hidden="true" />
       </button>

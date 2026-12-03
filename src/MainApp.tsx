@@ -1048,16 +1048,16 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       .map(video => ({video, size: 'normal'}));
     const seen = watchHistory.map(item => item.videoId);
     let bigOnLeft = true;
-    for (let index = 0; index + 1 < cards.length; index += 4) {
-      const pair = cards.slice(index, index + 2);
-      const candidates = pair.map(card => card.video)
+    for (let index = 0; index + 2 < cards.length; index += 6) {
+      const row = cards.slice(index, index + 3);
+      const candidates = row.map(card => card.video)
         .filter(video => !video.playlistId && (!video.type || video.type === 'video'));
       const [pick] = rankCandidates(candidates, {seen, seed:'home-feed', recordDebug:false});
       if (!pick) continue;
 
       const feature = {video:pick, size:'large'};
-      const neighbor = {video:pair[pair[0].video === pick ? 1 : 0].video, size:'small'};
-      cards.splice(index, 2, ...(bigOnLeft ? [feature, neighbor] : [neighbor, feature]));
+      const neighbors = row.filter(card => card.video !== pick).map(card => ({...card, size:'small'}));
+      cards.splice(index, 3, ...(bigOnLeft ? [feature, ...neighbors] : [...neighbors, feature]));
       bigOnLeft = !bigOnLeft;
     }
     return cards;
@@ -1341,7 +1341,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                       <span className="result-save-label">+ 保存</span><Folder className="result-save-icon" size={18}/>
                     </button>
                   </div>
-                  {shortsInsideFeed && showFirstShelf && idx === Math.min(3, resultVideos.length - 1) &&
+                  {shortsInsideFeed && showFirstShelf && idx === Math.min(5, resultVideos.length - 1) &&
                     <div className="col-span-full empty:hidden">{firstShortsShelf}</div>}
                   {!displayPrefs.hideShorts && view==='home' && (idx+1)%12===0 && homeShorts.category===selectedCategory && homeShorts.videos.length>Math.floor((idx+1)/12)*8 && <div className="col-span-full"><ShortsShelf context={{source:'home',q:selectedCategory==='すべて'?undefined:selectedCategory}} providedVideos={homeShorts.videos} offset={Math.floor((idx+1)/12)*8} onSelect={handleShortSelect}/></div>}
                   </React.Fragment>

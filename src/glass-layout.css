@@ -228,13 +228,17 @@
 }
 
 [data-view="home"] .mobile-video-grid[data-home-cards] {
-  grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   align-items:start;
 }
-[data-view="home"] [data-home-cards]>[data-feed-entry] { min-width:0; grid-column:span 3; }
-[data-view="home"] [data-home-cards]>[data-card-size=large] { grid-column:span 4; }
-[data-view="home"] [data-home-cards]>[data-card-size=small] { grid-column:span 2; }
-[data-view="home"] [data-home-cards]>[data-card-size=large] h3 { font-size:clamp(17px,1.7vw,23px); }
+[data-view="home"] [data-home-cards]>[data-feed-entry] { min-width:0; }
+@container video-grid (min-width:660px) {
+  [data-view="home"] .mobile-video-grid[data-home-cards] { grid-template-columns:repeat(12,minmax(0,1fr)); }
+  [data-view="home"] [data-home-cards]>[data-feed-entry] { grid-column:span 4; }
+  [data-view="home"] [data-home-cards]>[data-card-size=large] { grid-column:span 6; }
+  [data-view="home"] [data-home-cards]>[data-card-size=small] { grid-column:span 3; }
+  [data-view="home"] [data-home-cards]>[data-card-size=large] h3 { font-size:clamp(17px,1.7vw,23px); }
+}
 @container video-grid (max-width:520px) {
   [data-view="home"] [data-home-cards] { column-gap:10px; row-gap:21px; }
 }
