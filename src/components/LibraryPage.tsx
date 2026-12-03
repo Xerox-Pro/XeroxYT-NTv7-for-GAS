@@ -9,7 +9,7 @@ import {
   Library, Plus, Play, Shuffle, Trash2, MoveUp, MoveDown, 
   FolderPlus, Clock, Music, ListVideo, BrainCircuit, Sparkles, 
   Download, Link2, Check, Edit3, Search, RefreshCw, X, FilePlus
-} from 'lucide-react';
+} from '../icons';
 import { formatDuration, fetchJSON } from '../utils';
 
 interface LibraryPageProps {

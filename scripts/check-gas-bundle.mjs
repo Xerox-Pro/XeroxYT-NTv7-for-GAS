@@ -109,7 +109,7 @@ try{
  w.location.hash='/settings';
  await until(()=>w.document.querySelector('.display-settings'));
  assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
- assert.equal(w.document.querySelectorAll('.display-settings input[type=checkbox]').length,6);
+ assert.equal(w.document.querySelectorAll('.display-settings input[type=checkbox]').length,7);
  const hideShorts=w.document.querySelector('.display-settings input[type=checkbox]');hideShorts.click();
  await until(()=>w.document.documentElement.getAttribute('data-pref-hide-shorts')==='true');
  w.location.hash='/shorts';

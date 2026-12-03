@@ -22,7 +22,7 @@ import {
   UserRound,
   History,
   Plus,
-} from "lucide-react";
+} from "../icons";
 import { Link, useNavigate } from "react-router-dom";
 import { useSiteAccount } from "./AccountGate";
 import { useDeviceProfile, readProfileImage } from "../lib/deviceProfile";

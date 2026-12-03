@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {X,ChevronLeft,ChevronRight} from 'lucide-react';
+import {X,ChevronLeft,ChevronRight} from '../icons';
 import {socialRequest,Item,Service} from './client';
 type StoryUser={id:string;username:string;avatar:string};
 export default function Stories({enabled,service='instagram',publicMode=false}:{enabled:boolean;service?:Service;publicMode?:boolean}){

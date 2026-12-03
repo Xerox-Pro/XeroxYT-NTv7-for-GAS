@@ -7,7 +7,7 @@ import {
   Settings2,
   Tv,
   Cpu
-} from 'lucide-react';
+} from '../icons';
 
 interface LicensePageProps {
   onBack?: () => void;

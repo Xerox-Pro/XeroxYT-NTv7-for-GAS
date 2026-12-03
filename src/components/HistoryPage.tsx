@@ -1,7 +1,7 @@
 import VideoThumbnail from "./VideoThumbnail";
 import React, { useState } from 'react';
 import { WatchHistoryItem, Video } from '../types';
-import { History, Trash2, Video as VideoIcon, Zap, Layers, Play } from 'lucide-react';
+import { History, Trash2, Video as VideoIcon, Zap, Layers, Play } from '../icons';
 import { formatNumberJP, formatDuration } from '../utils';
 import Avatar from './Avatar';
 
@@ -31,7 +31,7 @@ export default function HistoryPage({
   const normalVideosCount = history.filter((i) => i.type === 'video').length;
 
   return (
-    <div className="flex-1 max-w-[1400px] w-full mx-auto p-4 md:p-8 bg-white min-h-screen select-none">
+    <div className="cinema-history flex-1 max-w-[1400px] w-full mx-auto p-4 md:p-8 bg-white min-h-screen select-none">
       {/* ヘッダー */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-gray-100">
         <div>
@@ -120,7 +120,7 @@ export default function HistoryPage({
         </div>
       ) : (
         /* 通常動画 / すべての縦型リスト表示 */
-        <div className="flex flex-col gap-4 max-w-4xl">
+        <div className="cinema-history-list flex flex-col gap-4 max-w-4xl">
           {filteredHistory.map((item) => (
             <div
               key={item.videoId}

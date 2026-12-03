@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Zap, User, Sparkles, ArrowRight } from 'lucide-react';
+import { Play, Zap, User, Sparkles, ArrowRight } from '../icons';
 import { parseYouTubeUrl, fetchJSON, formatDuration } from '../utils';
 
 interface DetectedSearchHeaderProps {
