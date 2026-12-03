@@ -5,6 +5,7 @@ import {useYouTubeLinked} from '../lib/youtubeConnection';
 import PlaybackSettings from './PlaybackSettings';
 import {usePlayerPreferences,videoEffectsStyle} from '../lib/playerPreferences';
 import ThumbnailPreview from './ThumbnailPreview';
+import VideoThumbnail from './VideoThumbnail';
 import {readPlaybackPosition,savePlaybackPosition} from '../lib/playbackPosition.mjs';
 import {useSleepTimer,consumeEndTimer} from '../hooks/useSleepTimer';
 import PlaylistQueuePanel from './PlaylistQueuePanel';
@@ -1641,15 +1642,16 @@ export default function VideoPlayer({
             {blendedRecommendations.filter(v => !v.isShort).map((recVideo, idx) => (
               <div
                 key={`${recVideo.videoId}-${recVideo.playlistId || ''}-${idx}`}
+                data-feed-entry
                 className="watch-related-card flex gap-2.5 group"
               >
                 <div className="thumbnail-frame w-[160px] shrink-0 relative aspect-video rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-                  <img
-                    src={recVideo.videoThumbnails?.[0]?.url || (recVideo.videoId ? `https://i.ytimg.com/vi/${recVideo.videoId}/hqdefault.jpg` : 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=320&auto=format&fit=crop')}
-                    alt={recVideo.title}
-                    className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+                  <VideoThumbnail videoId={recVideo.videoId}
+                    fallback={recVideo.videoThumbnails?.[0]?.url || 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=640&auto=format&fit=crop'}
+                    alt={recVideo.title} sizes="(max-width: 950px) 92vw, 32vw"
+                    className="group-hover:scale-105 transition-transform duration-300"
                   />
-                  {recVideo.videoId && !recVideo.playlistId && !recVideo.isLive && !recVideo.isLiveContent && !recVideo.isUpcoming && !isMini && <ThumbnailPreview id={recVideo.videoId}/>}
+                  {recVideo.videoId && !recVideo.playlistId && !recVideo.isLive && !recVideo.isLiveContent && !recVideo.isUpcoming && !isMini && <ThumbnailPreview id={recVideo.videoId} poster/>}
                   <div className="absolute bottom-1 right-1 bg-black/80 text-white text-[10px] px-1 rounded font-medium flex items-center gap-1">
                     {recVideo.type === 'mix' || recVideo.type === 'playlist' ? (
                       <ListMusic size={10} />

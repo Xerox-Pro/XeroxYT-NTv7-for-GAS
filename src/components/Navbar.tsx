@@ -1,3 +1,4 @@
+import SearchRim from './SearchRim';
 import AppSwitcher from './AppSwitcher';
 import { useDeviceProfile } from '../lib/deviceProfile';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -14,6 +15,7 @@ interface NavbarProps {
   onSearch: (q: string) => void;
   onHome: () => void;
   toggleSidebar: () => void;
+  glassRefraction?: boolean;
   initialSearchQuery: string;
   onGoogleLogin?:()=>void;
   googleLinked?:boolean;
@@ -22,7 +24,8 @@ interface NavbarProps {
 export default function Navbar({ 
   onSearch, 
   onHome, 
-  toggleSidebar, 
+  toggleSidebar,
+  glassRefraction,
   initialSearchQuery,
   onGoogleLogin,
   googleLinked=false
@@ -405,17 +408,17 @@ export default function Navbar({
         )}
       </AnimatePresence>
 
-      {/* 左側: ハンバーガーメニュー + YouTubeロゴ */}
+      {/* 左側: YouTubeロゴ + ハンバーガーメニュー */}
       <div className="navbar-brand flex items-center gap-4 shrink-0">
+        <AppSwitcher/>
         <motion.button 
           onClick={toggleSidebar} 
           whileTap={{ scale: 0.88 }}
           className="navbar-menu p-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 text-gray-800"
-          title="メニュー"
+          aria-label="メニュー" title="メニュー"
         >
           <Menu size={22} strokeWidth={2} />
         </motion.button>
-        <AppSwitcher/>
       </div>
       
       {/* 中央: 検索バー + マイク */}
@@ -423,6 +426,7 @@ export default function Navbar({
 <button className="mobile-search-back" aria-label="検索を閉じる" onClick={()=>{setIsSearchFocused(false);setMobileSearch(false);if(['/search','/results'].includes(location.pathname)){if(window.history.state?.idx>0)navigate(-1);else navigate('/');}}}><ArrowRight className="rotate-180" size={23}/></button>
         <form onSubmit={handleSubmit} className="w-full flex items-center">
           <div className="search-input-shell flex w-full bg-white rounded-full border border-gray-300 focus-within:border-gray-500 focus-within:shadow-inner shadow-xs transition-all duration-150">
+            {glassRefraction !== undefined && <SearchRim nativeRefraction={glassRefraction}/>}
             <div className="flex-1 flex items-center pl-4 pr-1">
               <input
                 ref={inputRef}

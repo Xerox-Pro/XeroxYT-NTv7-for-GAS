@@ -1,3 +1,4 @@
+import {useFeedEntrance} from './hooks/useFeedEntrance';
 import GlassHome, {GlassLens} from './components/GlassHome';
 import './glass-layout.css';
 import DisplaySettings from './components/DisplaySettings';
@@ -69,6 +70,8 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
 
   const [view, setView] = useState<'home' | 'search' | 'video' | 'shorts' | 'channel' | 'subscriptions' | 'library' | 'history' | 'debug' | 'system' | 'messages' | 'license' | 'settings' | 'announcements'>('home');
   const displayPrefs=useDisplayPreferences();
+  const appRoot = useRef<HTMLDivElement>(null);
+  useFeedEntrance(appRoot, !isSocial && !displayPrefs.classicLayout && !displayPrefs.reduceMotion);
   const [feedList, setFeedList] = useState(() => {
     try { return localStorage.getItem('xerox_home_feed_view') === 'list'; } catch { return false; }
   });
@@ -1090,7 +1093,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
     }).catch(error=>{if(generation===youtubeGeneration.current&&activeMixRef.current?.id===requestMix.id){setYoutubeActionError('ミックスリストの続きの取得に失敗しました。現在の再生は継続します。');setActiveMix(null);}}).finally(()=>{mixLoading.current=false;setMixBusy(false);});
   },[activeMix?.cursor,playlistQueueIndex,currentPlaylistQueue.length,mixBusy]);
   return (
-    <div data-view={view} data-lens={refractiveBackdrop ? 'on' : undefined}
+    <div ref={appRoot} data-view={view} data-lens={refractiveBackdrop ? 'on' : undefined}
       style={{'--cinema-lens': 'url("#cinema-rim")'} as React.CSSProperties} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
       {!isSocial && !displayPrefs.classicLayout && <GlassLens/>}
       {youtubeActionError&&<div role="alert" className="youtube-action-toast">{youtubeActionError}<button onClick={()=>setYoutubeActionError('')}>閉じる</button></div>}
@@ -1099,6 +1102,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       {/* ナビゲーションバー: 常に上部に固定しつつ、コンテンツと被らないようにする */}
       {!isSocial&&<div className="app-header-wrap w-full shrink-0 sticky top-0 z-50 bg-white">
         <Navbar
+          glassRefraction={displayPrefs.classicLayout ? undefined : refractiveBackdrop}
           onSearch={handleSearch}
           googleLinked={!!userInfo}
           onGoogleLogin={()=>{navigate('/feed/library');if(!userInfo&&!isPolling)void handleLogin();}}
@@ -1388,10 +1392,11 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               {/* 動画リスト */}
               <div data-home-cards={glassHome && !feedList || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                 {resultVideos.map((video, idx) => (
-                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group"
+                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry
                     data-featured={view === 'home' && (idx % 12 === 0 || idx % 12 === 7) || undefined}>
                     <VideoCard
                       video={video}
+                      animateEntry={false}
                       preferMaxResolution={view === 'home'}
                       onClick={() => video.isShort?handleShortSelect(video,view==='home'?{source:'home'}:{source:'search',q:searchQuery}):handleVideoSelect(video.videoId,video)}
                       onSelectChannel={handleSelectChannel}
