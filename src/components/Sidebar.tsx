@@ -112,14 +112,14 @@ export default function Sidebar({
     <>
       {/* モバイル・タブレット用オーバーレイ */}
       <div 
-        className={`fixed inset-0 top-0 md:top-[56px] bg-black/50 z-30 xl:hidden transition-opacity duration-300 ${
+        className={`rail-backdrop fixed inset-0 top-0 md:top-[56px] bg-black/50 z-30 xl:hidden transition-opacity duration-300 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => onClose?.()}
       />
 
       {/* レイアウトスペース確保用プレースホルダー (タブレット以下の画面幅でサイドバーがfixedになった時もmain要素がズレないようにする) */}
-      <div className="hidden md:block xl:hidden shrink-0 w-[72px]" />
+      <div className="rail-spacer hidden md:block xl:hidden shrink-0 w-[72px]" />
 
       <aside
         data-expanded={isOpen} className={`cinema-rail bg-white text-gray-900 z-40 transition-transform duration-200 overflow-y-auto select-none no-scrollbar border-r border-gray-200 shrink-0 ${

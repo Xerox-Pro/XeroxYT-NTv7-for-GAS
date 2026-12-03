@@ -1069,6 +1069,15 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const hasSearchFilters=searchFilterParams(searchParams).size>0;
   const resultVideos = videos.filter(video => {if(video.isShort && !(view==='search'&&searchParams.get('type')==='shorts'))return false;if(view!=='search'||!phoneLayout)return true;if(mobileSearchFilter==='ショート')return false;const watched=watchHistory.some(item=>item.videoId===video.videoId);return mobileSearchFilter==='未視聴'?!watched:mobileSearchFilter==='視聴済み'?watched:true;});
 
+  const glassHome = view === 'home' && !displayPrefs.classicLayout;
+  const shortsInsideFeed = glassHome && resultVideos.length > 0;
+  const showFirstShelf = !displayPrefs.hideShorts && (view === 'home' ? googleStatusReady : view === 'search' && !hasSearchFilters);
+  const firstShortsShelf = showFirstShelf && <ShortsShelf
+    onVideosLoaded={view === 'home' ? videos => setHomeShorts({category:selectedCategory, videos}) : undefined}
+    context={view === 'search' ? {source:'search', q:searchQuery} : {source:'home', q:selectedCategory === 'すべて' ? undefined : selectedCategory}}
+    onSelect={handleShortSelect}
+  />;
+
   useEffect(()=>{
     if(!activeMix||mixLoading.current||playlistQueueIndex<currentPlaylistQueue.length-4)return;
     mixLoading.current=true;setMixBusy(true);const generation=youtubeGeneration.current;const requestMix=activeMix;
@@ -1162,7 +1171,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
             >
               {view==='search'&&searchQuery&&<div className="mobile-search-filters no-scrollbar" aria-label="検索結果の絞り込み">{['すべて','ショート','未視聴','視聴済み','動画'].map(filter=><button type="button" key={filter} aria-pressed={filter==='ショート'?searchParams.get('type')==='shorts':filter==='動画'?searchParams.get('type')==='video':filter==='すべて'?(!searchParams.get('type')&&mobileSearchFilter==='すべて'):mobileSearchFilter===filter} onClick={()=>{if(filter==='ショート'||filter==='動画'||filter==='すべて'){const next=new URLSearchParams(searchParams);if(filter==='すべて')next.delete('type');else next.set('type',filter==='ショート'?'shorts':'video');navigate('/results?'+next);}else setMobileSearchFilter(filter);}}>{filter}</button>)}</div>}
               {view === 'home' && !displayPrefs.classicLayout && (
-                <GlassHome history={watchHistory} videos={loading ? [] : videos} onPlay={handleVideoSelect} />
+                <GlassHome nativeRefraction={refractiveBackdrop} history={watchHistory} videos={loading ? [] : videos} onPlay={handleVideoSelect} />
               )}
               {/* カテゴリーバー（ホーム ＆ 検索画面のみ） */}
               {view === 'home' && googleStatusReady && !userInfo && !displayPrefs.hideCategories && (
@@ -1368,11 +1377,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                 </div>
               )}
 
-              {!displayPrefs.hideShorts&&(view!=='home'||googleStatusReady)&&!(view==='search'&&hasSearchFilters)&&<ShortsShelf
-                onVideosLoaded={view==='home' ? data=>setHomeShorts({category:selectedCategory,videos:data}) : undefined}
-                context={view === 'search' ? { source: 'search', q: searchQuery } : { source: 'home', q: selectedCategory === 'すべて' ? undefined : selectedCategory }}
-                onSelect={handleShortSelect}
-              />}
+              {!shortsInsideFeed && firstShortsShelf}
 
               {view==='search'&&phoneLayout&&mobileSearchFilter!=='ショート'&&resultVideos.length===0&&searchChannels.length===0&&<p className="mobile-search-empty">この条件に一致する動画はありません。</p>}
               {view === 'home' && !displayPrefs.classicLayout && resultVideos.length > 0 && <div className="feed-toolbar"><h2 className="cinema-feed-title">{selectedCategory === 'すべて' ? 'おすすめの動画' : selectedCategory}</h2>
@@ -1381,9 +1386,10 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                   <button type="button" aria-label="リスト表示" title="リスト表示" aria-pressed={feedList} onClick={() => changeFeedView(true)}><List size={19}/></button>
                 </div></div>}
               {/* 動画リスト */}
-              <div data-feed-list={view === 'home' && !displayPrefs.classicLayout && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+              <div data-home-cards={glassHome && !feedList || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                 {resultVideos.map((video, idx) => (
-                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group">
+                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group"
+                    data-featured={view === 'home' && (idx % 12 === 0 || idx % 12 === 7) || undefined}>
                     <VideoCard
                       video={video}
                       preferMaxResolution={view === 'home'}
@@ -1401,6 +1407,8 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                       <span className="result-save-label">+ 保存</span><Folder className="result-save-icon" size={18}/>
                     </button>
                   </div>
+                  {shortsInsideFeed && showFirstShelf && idx === Math.min(2, resultVideos.length - 1) &&
+                    <div className="col-span-full empty:hidden">{firstShortsShelf}</div>}
                   {!displayPrefs.hideShorts && view==='home' && (idx+1)%12===0 && homeShorts.category===selectedCategory && homeShorts.videos.length>Math.floor((idx+1)/12)*8 && <div className="col-span-full"><ShortsShelf context={{source:'home',q:selectedCategory==='すべて'?undefined:selectedCategory}} providedVideos={homeShorts.videos} offset={Math.floor((idx+1)/12)*8} onSelect={handleShortSelect}/></div>}
                   </React.Fragment>
 
