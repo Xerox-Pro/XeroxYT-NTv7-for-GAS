@@ -86,10 +86,8 @@ try{
  await until(()=>w.document.querySelector('input[placeholder*="検索"]'));
  if(!sessionRejected){
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
-  const ad=w.document.querySelector('a[href="#/anki"]');
-  assert.match(ad?.textContent??'',/デジタル暗記ペン/);
-  const video=[...w.document.querySelectorAll('h3')].find(node=>node.textContent.includes('Pagination video 1'));
-  assert.ok(video&&ad.compareDocumentPosition(video)&w.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
+  assert.ok(!w.document.body.textContent.includes('デジタル暗記ペン'));
   const button=()=>[...w.document.querySelectorAll('button')].find(node=>['さらに読み込む','再試行'].includes(node.textContent));
   await until(()=>button()&&!button().disabled);button().click();
   await until(()=>w.document.body.textContent.includes('pagination test failure'));
@@ -98,7 +96,10 @@ try{
   button().click();await until(()=>w.document.body.textContent.includes('Pagination video 2'));
   const page2=calls.filter(call=>/recommendations\?.*page=2(?:&|$)/.test(call.path));
   assert.equal(page2.length,2);assert.equal(page2[0].path,page2[1].path);
-   ad.click();
+   w.document.querySelector('button[aria-label="アプリ一覧を開く"]').click();
+   const anki=()=>[...w.document.querySelectorAll('.app-picker-grid button')].find(node=>node.textContent.includes('デジタル暗記ペン'));
+   await until(anki);
+   anki().click();
    await until(()=>w.document.querySelector('iframe[title="デジタル暗記ペン"]'));
    assert.equal(w.location.hash,'#/anki');
    assert.equal(w.location.pathname,'/userCodeAppPanel');
