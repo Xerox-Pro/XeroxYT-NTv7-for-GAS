@@ -24,7 +24,7 @@ import { loadWatchHistories, splitWatchHistory } from './lib/watchHistory.mjs';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Routes, Route, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
-import Sidebar from './components/Sidebar';
+import RadialNavigation, {navigationDialogId} from './components/RadialNavigation';
 import CategoryBar from './components/CategoryBar';
 import VideoCard from './components/VideoCard';
 import ShortsShelf, { ShortsContext, shortsQuery } from './components/ShortsShelf';
@@ -49,7 +49,7 @@ import DetectedSearchHeader from './components/DetectedSearchHeader';
 import SearchChannelCard from './components/SearchChannelCard';
 import { Video, ChannelSubscription, WatchHistoryItem, UserPlaylist, ShortVideo, UserInfo, SearchChannel } from './types';
 import { localAI } from './lib/intelligence';
-import { Loader2, AlertCircle, User, Home, Zap, PlaySquare, Folder, LayoutGrid, List } from 'lucide-react';
+import { Loader2, AlertCircle, User, Menu, Folder, LayoutGrid, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { fetchJSON, parseYouTubeUrl } from './utils';
 
@@ -139,10 +139,12 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(
-    window.innerWidth >= 1280
-  );
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const navigationDialog = useRef<HTMLDialogElement>(null);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const closeNavigation = useCallback(() => {
+    navigationDialog.current?.close();
+    setNavigationOpen(false);
+  }, []);
 
   const searchContinuation=useRef({key:'',next:''});
   const recommendationRequestIdRef = useRef(0);
@@ -248,39 +250,6 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       document.title = 'ライセンス & 製作者クレジット - XeroxYT-NT2 for GAS';
     }
   }, [view, searchQuery]);
-
-  useEffect(() => {
-    if (view === 'home') {
-      const width = window.innerWidth;
-      if (width >= 1280) {
-        setIsSidebarOpen(true);
-      } else {
-        setIsSidebarOpen(false);
-      }
-    } else {
-      setIsSidebarOpen(false);
-    }
-  }, [view]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      const width = window.innerWidth;
-      const isLandscape = window.matchMedia('(orientation: landscape)').matches;
-      const mobile = width < 768;
-      setIsMobile(mobile);
-      if (view === 'home') {
-        if (width >= 1280) {
-          setIsSidebarOpen(true);
-        } else {
-          setIsSidebarOpen(false);
-        }
-      } else {
-        setIsSidebarOpen(false);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [view]);
 
   // 無限スクロール用ページ制御
   const [page, setPage] = useState(1);
@@ -1116,8 +1085,17 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       setActiveMix(result.hasMore?{...activeMix,cursor:result.continuation}:null);
     }).catch(error=>{if(generation===youtubeGeneration.current&&activeMixRef.current?.id===requestMix.id){setYoutubeActionError('ミックスリストの続きの取得に失敗しました。現在の再生は継続します。');setActiveMix(null);}}).finally(()=>{mixLoading.current=false;setMixBusy(false);});
   },[activeMix?.cursor,playlistQueueIndex,currentPlaylistQueue.length,mixBusy]);
+  const navigationButton = <button type="button" className="radial-menu-trigger" aria-label="ページメニューを開く"
+            aria-haspopup="dialog" aria-expanded={navigationOpen} aria-controls={navigationDialogId}
+            onClick={() => {
+              const dialog = navigationDialog.current;
+              if (!dialog || dialog.open) return;
+              dialog.style.setProperty('--radial-viewport', `${document.documentElement.clientWidth / (Number(document.documentElement.style.zoom) || 1)}px`);
+              dialog.showModal();
+              setNavigationOpen(true);
+            }}><Menu size={22} aria-hidden="true" /></button>;
   return (
-    <div ref={appRoot} data-view={view} data-refraction={!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction || undefined} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+    <div ref={appRoot} data-view={view} data-refraction={!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction || undefined} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
       {!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction && <GlassFilters/>}
       {youtubeActionError&&<div role="alert" className="youtube-action-toast">{youtubeActionError}<button onClick={()=>setYoutubeActionError('')}>閉じる</button></div>}
       {openingMix&&<div role="status" aria-live="polite" className="youtube-action-toast"><span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" aria-hidden="true"/><span>ミックスリストを読み込み中…<span className="block max-w-64 truncate text-white/70">{openingMix}</span></span></div>}
@@ -1126,34 +1104,16 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       {!isSocial&&<div className="app-header-wrap w-full shrink-0 sticky top-0 z-50 bg-white">
         {!displayPrefs.classicLayout && <span className="liquid-glass header-glass" aria-hidden="true"/>}
         <Navbar
-          sidebarOpen={isSidebarOpen}
           onSearch={handleSearch}
           googleLinked={!!userInfo}
           onGoogleLogin={()=>{navigate('/feed/library');if(!userInfo&&!isPolling)void handleLogin();}}
           onHome={handleGoHome}
-          toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+          navigationButton={navigationButton}
           initialSearchQuery={searchQuery}
         />
       </div>}
 
       <div className="cinema-workspace flex flex-1 relative items-start">
-        {/* サイドバー: Desktopではsticky、モバイルではfixed overlay */}
-        {!isSocial&&<Sidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          currentView={view}
-          onHome={handleGoHome}
-          onSubscriptions={() => navigate('/feed/subscriptions')}
-          onLibrary={() => navigate('/feed/library')}
-          onHistory={() => navigate('/feed/history')}
-          subscriptions={subscriptions}
-          ownChannel={userInfo?.sub?.startsWith('UC')?{id:userInfo.sub,title:userInfo.name,avatar:userInfo.picture}:undefined}
-          onSelectChannel={handleSelectChannel}
-          onDebugAPI={() => navigate('/debug/api')}
-          onSystemSettings={() => navigate('/system/settings')}
-          showSystemSettings={!!siteAccount?.isMaster}
-        />}
-
         {/* メインコンテンツビュー */}
         <main
           className="flex-1 transition-all duration-200 min-w-0"
@@ -1214,6 +1174,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
             <div className="p-8 text-center"><p>ショートは表示設定で非表示になっています。</p><Link className="underline" to="/settings">設定を変更する</Link></div>
           ) : view === 'shorts' ? (
             <ShortsViewer
+              navigationButton={navigationButton}
               key={['shorts',userInfo?'youtube':'local', searchParams.get('source'), searchParams.get('q'), searchParams.get('videoId'), searchParams.get('channelId')].join(':')}
               initialVideo={videoCache[location.pathname.split('/')[2]] as Video | undefined}
               initialId={/^[\w-]{11}$/.test(location.pathname.split('/')[2] || '') ? location.pathname.split('/')[2] : undefined}
@@ -1417,9 +1378,8 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
         </main>
       </div>
 
-      {!isSocial&&<nav className="mobile-bottom-nav" aria-label="メインメニュー">
-        {[{to:'/', label:'ホーム', Icon:Home, current:'home'}, {to:'/shorts', label:'ショート', Icon:Zap, current:'shorts'}, {to:'/feed/subscriptions', label:'登録チャンネル', Icon:PlaySquare, current:'subscriptions'}, {to:'/feed/library', label:displayPrefs.classicLayout?'マイページ':'ライブラリ', Icon:displayPrefs.classicLayout?User:Folder, current:'library'}].map(({to, label, Icon, current}) => <Link key={to} to={to} aria-current={view === current ? 'page' : undefined}><>{current === 'library' && displayPrefs.classicLayout && deviceProfile.avatar ? <img src={deviceProfile.avatar} alt="" className="mobile-profile-avatar"/> : <Icon size={23} strokeWidth={view === current ? 2.5 : 1.8}/>}</><span>{label}</span></Link>)}
-      </nav>}
+      {!isSocial && <RadialNavigation dialogRef={navigationDialog} onClose={closeNavigation}
+        onHome={handleGoHome} currentView={view} showSystemSettings={!!siteAccount?.isMaster} />}
 
       {/* プレイリスト保存モーダル */}
       {playlistModalVideo && (

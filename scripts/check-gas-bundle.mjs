@@ -96,6 +96,16 @@ try{
   button().click();await until(()=>w.document.body.textContent.includes('Pagination video 2'));
   const page2=calls.filter(call=>/recommendations\?.*page=2(?:&|$)/.test(call.path));
   assert.equal(page2.length,2);assert.equal(page2[0].path,page2[1].path);
+   assert.equal(w.document.querySelector('#video-sidebar, .mobile-bottom-nav'),null);
+   const navigation=w.document.querySelector('#xerox-page-navigation');
+   const menu=w.document.querySelector('.app-navbar .radial-menu-trigger');
+   menu.click();
+   await until(()=>navigation.open && menu.getAttribute('aria-expanded')==='true');
+   const subscriptions=navigation.querySelector('a[href="#/feed/subscriptions"]');
+   assert.equal(subscriptions.textContent,'登録チャンネル');
+   assert.ok([...navigation.querySelectorAll('a')].every(link=>!link.href.includes('/channel/')));
+   subscriptions.click();
+   await until(()=>w.location.hash==='#/feed/subscriptions' && !navigation.open);
    w.document.querySelector('button[aria-label="アプリ一覧を開く"]').click();
    const anki=()=>[...w.document.querySelectorAll('.app-picker-grid button')].find(node=>node.textContent.includes('デジタル暗記ペン'));
    await until(anki);
