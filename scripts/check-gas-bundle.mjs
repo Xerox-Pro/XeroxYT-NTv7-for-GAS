@@ -88,7 +88,7 @@ try{
  if(!sessionRejected){
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
   const sizes=[...w.document.querySelectorAll('[data-home-cards] > [data-feed-entry]')].map(card=>card.dataset.cardSize);
-  assert.deepEqual(sizes.slice(0,6),['large','small','normal','normal','small','large']);
+  assert.deepEqual(sizes.slice(0,6),['large','small','small','normal','normal','normal']);
   assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
   assert.ok(!w.document.body.textContent.includes('デジタル暗記ペン'));
   const button=()=>[...w.document.querySelectorAll('button')].find(node=>['さらに読み込む','再試行'].includes(node.textContent));
@@ -118,6 +118,20 @@ try{
    assert.ok(!visibleLinks().some(link=>link.hash==='#/'));
    previous.click();
    await until(()=>visibleLinks().map(link=>link.hash).join()===initialLinks.join());
+   const orbit=navigation.querySelector('nav');
+   orbit.setPointerCapture=()=>{};
+   orbit.getBoundingClientRect=()=>({width:300});
+   const pointer=(type,x)=>orbit.dispatchEvent(new w.PointerEvent(type,{pointerId:1,isPrimary:true,button:0,clientX:x,bubbles:true}));
+   const originalAngle=subscriptions.parentElement.style.getPropertyValue('--angle');
+   pointer('pointerdown',140);
+   pointer('pointermove',154);
+   await until(()=>orbit.hasAttribute('data-dragging'));
+   const draggedAngle=subscriptions.parentElement.style.getPropertyValue('--angle');
+   assert.ok(parseFloat(draggedAngle)>parseFloat(originalAngle));
+   assert.ok(parseFloat(draggedAngle)-parseFloat(originalAngle)<30);
+   pointer('pointerup',154);
+   await until(()=>!orbit.hasAttribute('data-dragging'));
+   assert.equal(subscriptions.parentElement.style.getPropertyValue('--angle'),draggedAngle);
    subscriptions.click();
    await until(()=>w.location.hash==='#/feed/subscriptions' && !navigation.open &&
      w.document.querySelector('[data-view="subscriptions"]'));
