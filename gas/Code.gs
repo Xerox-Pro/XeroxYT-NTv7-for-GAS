@@ -17,9 +17,30 @@ function gasFetchText_(url) {
   if(response.getResponseCode()!==200)throw new Error('GitHub unavailable');
   var text=response.getContentText();if(text.length>80000)throw new Error('Runtime too large');return text;
 }
+function gasFetchRuntime_(repo,release) {
+  var root='https://raw.githubusercontent.com/'+repo+'/';
+  // Older release manifests predate the source commit field.
+  if (release.source == null) return gasFetchText_(root+release.revision+'/gas/web/'+release.server);
+  if (typeof release.source!=='string'||!/^[a-f0-9]{40}$/.test(release.source)) throw new Error('Invalid source commit');
+  var base=root+release.source+'/gas/';
+  var source=gasFetchText_(base+'server/Runtime.gs');
+  if (release.appHtml != null && release.appHtml !== 'server/App.html') throw new Error('Invalid HTML path');
+  var html=gasFetchText_(base+(release.appHtml || 'Index.html'));
+  // Match the byte representation hashed by the release build.
+  return JSON.stringify({version:1,source:source,html:html});
+}
+function gasRenderHtml_(appContent,assetConfig) {
+  var shell=HtmlService.createTemplateFromFile('Index').getRawContent();
+  var slot='<!-- XEROX_APP -->';
+  if (shell.split(slot).length===2) return HtmlService.createHtmlOutput(shell.replace(slot,function(){return appContent;}));
+  // A project which still has the original local Index can use its existing bootstrap.
+  var legacy='<?!= assetConfig ?>';
+  if (shell.split(legacy).length===2) return HtmlService.createHtmlOutput(shell.replace(legacy,function(){return assetConfig;}));
+  throw new Error('Invalid local Index.html');
+}
 function gasCompile_(bundle,context) {
   if(!bundle||bundle.version!==1||typeof bundle.source!=='string'||typeof bundle.html!=='string')throw new Error('Invalid runtime');
-  var runtime=new Function('GAS_INDEX_HTML_','GAS_RELEASE_','HtmlService','PropertiesService','CacheService','Utilities','UrlFetchApp','ScriptApp',bundle.source+'\nreturn {doGet:doGet,gasRequest:gasRequest};')(bundle.html,context,HtmlService,PropertiesService,CacheService,Utilities,UrlFetchApp,typeof ScriptApp==='undefined'?null:ScriptApp);
+  var runtime=new Function('gasRenderHtml_','GAS_INDEX_HTML_','GAS_RELEASE_','HtmlService','PropertiesService','CacheService','Utilities','UrlFetchApp','ScriptApp',bundle.source+'\nreturn {doGet:doGet,gasRequest:gasRequest};')(gasRenderHtml_,bundle.html,context,HtmlService,PropertiesService,CacheService,Utilities,UrlFetchApp,typeof ScriptApp==='undefined'?null:ScriptApp);
   if(typeof runtime.doGet!=='function'||typeof runtime.gasRequest!=='function')throw new Error('Invalid entrypoints');
   return runtime;
 }
@@ -36,7 +57,7 @@ function gasModule_() {
     var release=JSON.parse(manifestText);
     if(release.version!==1||!/^[a-f0-9]{40}$/.test(release.revision)||release.server!=='server-runtime.json'||!/^[a-f0-9]{64}$/.test(release.serverHash)||!/^app-[\w-]+\.js$/.test(release.entry)||!/^[\w-]+\.css$/.test(release.css))throw new Error('Invalid release');
     var sourceKey='xygr:source:'+release.serverHash;
-    var body=cache.get(sourceKey)||gasFetchText_('https://raw.githubusercontent.com/'+repo+'/'+release.revision+'/gas/web/'+release.server);
+    var body=cache.get(sourceKey)||gasFetchRuntime_(repo,release);
     if(gasDigest_(body)!==release.serverHash)throw new Error('Runtime hash mismatch');
     var context={repo:repo,release:release};
     var runtime=gasCompile_(JSON.parse(body),context);

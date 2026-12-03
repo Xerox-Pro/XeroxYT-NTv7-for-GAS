@@ -48,11 +48,11 @@ test('loader follows latest manifest while pinning JS and CSS to one immutable r
  const config=()=>JSON.parse(current.html.split('window.__XEROX_GAS_ASSETS__=')[1].split(';\n')[0]);
  h.sandbox.ScriptApp={getService:()=>({getUrl:()=> 'https://script.google.com/macros/s/stable/exec'})};
  const release=revision=>({status:200,headers:{},body:{revision,entry:'app-hash.js',css:'style-hash.css'}});
- h.sandbox.GAS_INDEX_HTML_=readFileSync(new URL('../gas/Index.html',import.meta.url),'utf8');h.sandbox.GAS_RELEASE_={repo:'Xerox-Pro/XeroxYT-NTv7-for-GAS',release:release('1'.repeat(40)).body};h.sandbox.doGet({parameter:{route:'/watch?v=test'}});const first=config();assert.ok(first.js.includes('@'+'1'.repeat(40)));assert.equal(first.js.split('/gas/web/')[0],first.css.split('/gas/web/')[0]);assert.equal(first.route,'/watch?v=test');assert.equal(current.favicon,first.base+'/app-icons/favicon.png');
+ h.sandbox.GAS_INDEX_HTML_=readFileSync(new URL('../gas/server/App.html',import.meta.url),'utf8');h.sandbox.GAS_RELEASE_={repo:'Xerox-Pro/XeroxYT-NTv7-for-GAS',release:release('1'.repeat(40)).body};h.sandbox.doGet({parameter:{route:'/watch?v=test'}});const first=config();assert.ok(first.js.includes('@'+'1'.repeat(40)));assert.equal(first.js.split('/gas/web/')[0],first.css.split('/gas/web/')[0]);assert.equal(first.route,'/watch?v=test');assert.equal(current.favicon,first.base+'/app-icons/favicon.png');
  h.sandbox.GAS_RELEASE_.release=release('2'.repeat(40)).body;h.sandbox.doGet({parameter:{}});const second=config();assert.ok(second.js.includes('@'+'2'.repeat(40)));assert.equal(first.webAppUrl,second.webAppUrl);assert.equal(JSON.stringify(second).includes('private.example.com'),false);
 });
 test('HTML loads both released stylesheet and script without API configuration',()=>{
- const html=readFileSync(new URL('../gas/Index.html',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../gas/server/App.html',import.meta.url),'utf8');
  assert.match(html,/stylesheet\.href=window\.__XEROX_GAS_ASSETS__\.css/);
  assert.match(html,/app\.src=window\.__XEROX_GAS_ASSETS__\.js/);
  assert.equal(/API_BASE_URL|API_SHARED_SECRET/.test(html),false);
