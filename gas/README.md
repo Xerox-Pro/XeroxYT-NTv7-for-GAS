@@ -6,20 +6,20 @@
 
 以後はCloudflare D1に最新公開版・公開時刻とログイン端末の適用版・適用時刻・最終確認・失敗理由を記録します。管理画面の「GASの公開・端末バージョン」で確認できます。端末IDはランダム値で、端末の製造番号などは取得しません。
 
-GASには固定の読み込み用 `Code.gs` だけを置きます。実際のサーバー処理（`gas/server/Runtime.gs`）、HTML（`gas/Index.html`）、ビルド済みJS・CSSをGitHub Actionsでまとめて公開し、GASから読み込んで実行します。
+GASプロジェクトの `Code.gs` がGitHub Rawからサーバー処理と画面本体を取得し、`Index.html` が画面本体を表示します。
 
 ## 初回・従来版からの切り替え
 
-1. GASの既存 `Code.gs` の全文を、このフォルダの最新 `Code.gs` に置き換えて保存。
+1. GASの既存 `Code.gs` と `Index.html` に、このフォルダの同名ファイルをそれぞれコピーして保存。
 2. `appsscript.json` の `runtimeVersion` を `V8` に設定。このフォルダのマニフェストをそのまま使用できます。
 3. 下表のスクリプトプロパティを登録。すでに設定済みなら変更不要。`xyg:` から始まるセッション保存用プロパティは削除しないでください。
 4. GitHub Actionsの **Publish GAS assets** が成功し、`gas-runtime/gas/web/release.json` に `server` と `serverHash` が含まれていることを確認。
 5. 「デプロイを管理 → 既存デプロイの鉛筆 → 新しいバージョン → デプロイ」。同じ `/exec` URLを維持。
 6. 公開リンクを再読み込み。認証がすでに失効している場合だけ一度ログインし直します。
 
-**これ以後、通常のサーバー処理・HTML・画面修正ではGASへの貼り替え・再デプロイは不要です。** GAS側のIndexファイルは使わなくなるため、残していても削除しても構いません。
+**これ以後、通常のサーバー処理・HTML・画面修正ではGASへの貼り替え・再デプロイは不要です。**
 
-新規プロジェクトでは `Code.gs` と `appsscript.json` だけをコピーし、ウェブアプリとして公開します。実行ユーザーは自分、公開範囲は利用対象に合わせます。
+新規プロジェクトでは `Code.gs` 、`Index.html`、`appsscript.json` をコピーし、ウェブアプリとして公開します。実行ユーザーは自分、公開範囲は利用対象に合わせます。
 
 | スクリプトプロパティ | 設定内容 |
 |---|---|
@@ -35,10 +35,10 @@ GASには固定の読み込み用 `Code.gs` だけを置きます。実際のサ
 
 ## 更新の流れ
 
-1. `gas/server/Runtime.gs`、`gas/Index.html`、`src/` などを編集してmainへ反映。
+1. `gas/server/Runtime.gs`、`gas/server/App.html`、`src/` などを編集してmainへ反映。
 2. Actionsがテスト・型チェック・ビルド・生成JSの起動確認を実行。
 3. `gas-runtime`へJS/CSS・アイコン・サーバー処理とHTMLを含む `server-runtime.json` を保存し、同じコミットを指す `release.json` を公開。
-4. 固定GASローダーが最新版を取得。公開済みの同一コミットからサーバー・HTML・画面資産を読み込むため、更新途中のファイルが混ざりません。
+4. 固定ローダーはリリース情報の `source` が指すコミットから、GitHub Rawで `gas/server/Runtime.gs` と `gas/server/App.html` を直接取得します。公開時のハッシュを照合したうえでGAS上でサーバー処理を実行し、GASプロジェクトの `Index.html` に取得したHTMLを差し込んで表示します。ブラウザは同じリリースに対応するビルド済みJS・CSSをjsDelivrから読み込みます。
 
 公開後、ローダーのリリース確認キャッシュは最大60秒です。開いている画面は再読み込みしてください。処理本体はGAS上で実行し、API通信は引き続き `google.script.run → GAS → API` を通ります。ブラウザへAPI接続先や共有鍵を渡しません。
 
