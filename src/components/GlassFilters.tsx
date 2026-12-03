@@ -13,15 +13,15 @@ export const supportsGlassRefraction = (brands?.some(({brand}) => brand === 'Chr
   typeof CSS !== 'undefined' && CSS.supports('backdrop-filter', 'url(#glass-bar)');
 
 const profiles = [
-  {name:'bar', map:bar, scale:152}, {name:'pill', map:pill, scale:184},
-  {name:'panel', map:panel, scale:256}, {name:'button', map:button, scale:124},
-  {name:'rail', map:rail, scale:208},
+  {name:'bar', map:bar, scale:1.4}, {name:'pill', map:pill, scale:1.55},
+  {name:'panel', map:panel, scale:1.35}, {name:'button', map:button, scale:1.8},
+  {name:'rail', map:rail, scale:1.3},
 ];
 
 export default function GlassFilters() {
   return <svg aria-hidden="true" focusable="false" width="0" height="0" style={{position:'absolute', pointerEvents:'none'}}>
     <defs>{profiles.map(({name, map, scale}) =>
-      <filter key={name} id={'glass-' + name} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <filter primitiveUnits="objectBoundingBox" key={name} id={'glass-' + name} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
         <feImage href={map} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="rim"/>
         <feDisplacementMap in="SourceGraphic" in2="rim" scale={scale} xChannelSelector="R" yChannelSelector="G"/>
       </filter>
