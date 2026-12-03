@@ -1044,28 +1044,25 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const homeCardLayout = useMemo(() => {
     if (!glassHome || feedList) return undefined;
 
-    const cards = videos.filter(video => !video.isShort).map(video => ({video, featured:false}));
+    const cards = videos.filter(video => !video.isShort)
+      .map(video => ({video, size: 'normal'}));
     const seen = watchHistory.map(item => item.videoId);
-    for (let start = 0; start + 2 < cards.length; start += 12) {
-      // Each feature starts a group of three. Its two neighbors fill the
-      // right column on desktop and form a complete row on phones.
-      for (const offset of [0, 9]) {
-        const index = start + offset;
-        const group = cards.slice(index, index + 3);
-        if (group.length < 3) continue;
-        const candidates = group.map(card => card.video)
-          .filter(video => !video.playlistId && (!video.type || video.type === 'video'));
-        const [pick] = rankCandidates(candidates, {seen, seed:'home-feed', recordDebug:false});
-        const selected = group.findIndex(card => card.video === pick);
-        if (selected < 0) continue;
+    let bigOnLeft = true;
+    for (let index = 0; index + 1 < cards.length; index += 4) {
+      const pair = cards.slice(index, index + 2);
+      const candidates = pair.map(card => card.video)
+        .filter(video => !video.playlistId && (!video.type || video.type === 'video'));
+      const [pick] = rankCandidates(candidates, {seen, seed:'home-feed', recordDebug:false});
+      if (!pick) continue;
 
-        const [feature] = group.splice(selected, 1);
-        cards.splice(index, 3, {...feature, featured:true}, ...group);
-      }
+      const feature = {video:pick, size:'large'};
+      const neighbor = {video:pair[pair[0].video === pick ? 1 : 0].video, size:'small'};
+      cards.splice(index, 2, ...(bigOnLeft ? [feature, neighbor] : [neighbor, feature]));
+      bigOnLeft = !bigOnLeft;
     }
     return cards;
   }, [glassHome, feedList, videos, watchHistory]);
-  const feedCards = homeCardLayout ?? resultVideos.map(video => ({video, featured:false}));
+  const feedCards = homeCardLayout ?? resultVideos.map(video => ({video, size:'normal'}));
   const shortsInsideFeed = glassHome && resultVideos.length > 0;
   const showFirstShelf = !displayPrefs.hideShorts && (view === 'home' ? googleStatusReady : view === 'search' && !hasSearchFilters);
   const firstShortsShelf = showFirstShelf && <ShortsShelf
@@ -1323,9 +1320,9 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                   <button type="button" aria-label="リスト表示" title="リスト表示" aria-pressed={feedList} onClick={() => changeFeedView(true)}><List size={19}/></button>
                 </div></div>}
               {/* 動画リスト */}
-              <div data-home-cards={glassHome && !feedList || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-                {feedCards.map(({video, featured}, idx) => (
-                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry data-featured={featured || undefined}>
+              <div data-home-cards={view === 'home' && (!glassHome || !feedList) || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+                {feedCards.map(({video, size}, idx) => (
+                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry data-card-size={size}>
                     <VideoCard
                       video={video}
                       animateEntry={false}
@@ -1344,7 +1341,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                       <span className="result-save-label">+ 保存</span><Folder className="result-save-icon" size={18}/>
                     </button>
                   </div>
-                  {shortsInsideFeed && showFirstShelf && idx === Math.min(2, resultVideos.length - 1) &&
+                  {shortsInsideFeed && showFirstShelf && idx === Math.min(3, resultVideos.length - 1) &&
                     <div className="col-span-full empty:hidden">{firstShortsShelf}</div>}
                   {!displayPrefs.hideShorts && view==='home' && (idx+1)%12===0 && homeShorts.category===selectedCategory && homeShorts.videos.length>Math.floor((idx+1)/12)*8 && <div className="col-span-full"><ShortsShelf context={{source:'home',q:selectedCategory==='すべて'?undefined:selectedCategory}} providedVideos={homeShorts.videos} offset={Math.floor((idx+1)/12)*8} onSelect={handleShortSelect}/></div>}
                   </React.Fragment>

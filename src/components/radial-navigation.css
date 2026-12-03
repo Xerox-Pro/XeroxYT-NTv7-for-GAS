@@ -22,10 +22,10 @@
 }
 
 .radial-navigation {
-  --node: clamp(50px, 16vw, 72px);
+  --node: clamp(48px, 16vw, 68px);
   --offset: var(--menu-offset, 12px);
   --rise: var(--menu-top, 10px);
-  --radius: min(340px, calc(var(--radial-viewport, 100vw) - var(--offset) - var(--node) - 12px));
+  --radius: min(230px, calc(var(--radial-viewport, 100vw) - var(--offset) - var(--node) - 12px));
   position: fixed;
   inset: 0;
   width: 100%;
@@ -55,7 +55,7 @@
   width: calc(var(--radius) + var(--node));
   height: calc(var(--radius) + var(--node));
   margin: var(--rise) var(--offset) 14px auto;
-  pointer-events: none;
+  touch-action: none;
 }
 
 .radial-navigation-close,
@@ -88,9 +88,38 @@
   transition: background-color 180ms ease, scale 180ms ease;
 }
 
+.radial-navigation[open] .radial-navigation-orbit {
+  animation: radial-orbit-in 300ms ease-out both;
+  transform-origin: top right;
+}
+
 .radial-navigation-position {
-  --destination: translate(calc(-1 * var(--radius) * var(--orbit-x)), calc(var(--radius) * var(--orbit-y)));
-  animation: radial-node-in 360ms cubic-bezier(.18, .76, .24, 1) var(--orbit-delay) both;
+  transform: rotate(calc(-1 * var(--angle))) translateX(calc(-1 * var(--radius))) rotate(var(--angle));
+  transition: transform 280ms cubic-bezier(.18,.76,.24,1), opacity 180ms ease, visibility 180ms;
+}
+
+.radial-navigation-position[aria-hidden] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.radial-navigation-controls {
+  position: absolute;
+  right: calc(var(--node) * .5);
+  top: calc(var(--node) + 8px);
+  display: flex;
+  gap: 6px;
+}
+
+.radial-navigation-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-subtle, #dedede);
+  border-radius: 50%;
+  background: var(--surface-panel, white);
+  color: var(--text-primary, #15151a);
 }
 
 .radial-navigation-tile {
@@ -128,24 +157,14 @@
   from { background: #0d0c1b00; backdrop-filter: blur(0) saturate(1); }
 }
 
-@keyframes radial-node-in {
-  from { opacity: 0; transform: translate(0, 0) scale(.3); }
-  to { opacity: 1; transform: var(--destination) scale(1); }
+@keyframes radial-orbit-in {
+  from { opacity: 0; transform: scale(.5); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .radial-navigation[open]::backdrop,
-  .radial-navigation-position {
-    animation: none;
-  }
-
-  .radial-navigation-position {
-    transform: var(--destination);
-  }
-
-  .radial-navigation :is(.radial-navigation-tile, .radial-navigation-close) {
-    transition: none;
-  }
+  .radial-navigation[open] .radial-navigation-orbit { animation: none; }
+  .radial-navigation-position { transition: none; }
 }
 
 @media (max-width: 767px) {
@@ -156,10 +175,5 @@
 }
 
 :root[data-pref-reduce-motion=true] .radial-navigation[open]::backdrop,
-:root[data-pref-reduce-motion=true] .radial-navigation-position {
-  animation: none;
-}
-
-:root[data-pref-reduce-motion=true] .radial-navigation-position {
-  transform: var(--destination);
-}
+:root[data-pref-reduce-motion=true] .radial-navigation[open] .radial-navigation-orbit { animation: none; }
+:root[data-pref-reduce-motion=true] .radial-navigation-position { transition: none; }
