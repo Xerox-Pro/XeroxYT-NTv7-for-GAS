@@ -20,12 +20,12 @@ function doGet(e) {
     // Earlier deployed loaders supply the release bundle without a local shell renderer.
     var output=typeof gasRenderHtml_==='function' ? gasRenderHtml_(html,config)
       : HtmlService.createHtmlOutput('<!doctype html><html lang="ja"><head><base target="_top"><meta charset="utf-8"></head><body>'+html+'</body></html>');
-    output.setTitle('XeroxYT-NTv7 for GAS').addMetaTag('viewport','width=device-width, initial-scale=1');
+    output.setTitle('XeroxYT-NT2 for GAS').addMetaTag('viewport','width=device-width, initial-scale=1');
     // Icon failure must not prevent the application from opening.
     try{output.setFaviconUrl(base+'/app-icons/favicon.png');}catch(_){}
     return output;
   } catch (_) {
-    return HtmlService.createHtmlOutput('<!doctype html><html lang="ja"><body><h1>画面を読み込めませんでした</h1><p>GAS_RENDER_'+stage+'：更新後に再読み込みしてください。</p></body></html>').setTitle('XeroxYT-NTv7 for GAS');
+    return HtmlService.createHtmlOutput('<!doctype html><html lang="ja"><body><h1>画面を読み込めませんでした</h1><p>GAS_RENDER_'+stage+'：更新後に再読み込みしてください。</p></body></html>').setTitle('XeroxYT-NT2 for GAS');
   }
 }
 function gasResult_(status, data, headers) {

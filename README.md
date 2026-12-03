@@ -1,4 +1,4 @@
-# XeroxYT-NTv7 for GAS
+# XeroxYT-NT2 for GAS
 
 Google Apps Script専用の独立したフロントエンドです。YouTube・Instagram・TikTokの既存画面をGASのHTML Serviceで起動し、JSON APIをGAS経由で呼び出します。
 

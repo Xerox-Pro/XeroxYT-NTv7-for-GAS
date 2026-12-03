@@ -13,9 +13,9 @@ export const supportsGlassRefraction = (brands?.some(({brand}) => brand === 'Chr
   typeof CSS !== 'undefined' && CSS.supports('backdrop-filter', 'url(#glass-bar)');
 
 const profiles = [
-  {name:'bar', map:bar, scale:90}, {name:'pill', map:pill, scale:76},
-  {name:'panel', map:panel, scale:88}, {name:'button', map:button, scale:48},
-  {name:'rail', map:rail, scale:68},
+  {name:'bar', map:bar, scale:152}, {name:'pill', map:pill, scale:184},
+  {name:'panel', map:panel, scale:256}, {name:'button', map:button, scale:124},
+  {name:'rail', map:rail, scale:208},
 ];
 
 export default function GlassFilters() {
