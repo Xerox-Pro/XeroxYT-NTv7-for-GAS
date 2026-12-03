@@ -8,7 +8,7 @@ const js=await readFile('gas/web/'+release.entry,'utf8');
 const css=await readFile('gas/web/'+release.css,'utf8');
 assert.ok(css.length>0);
 async function checkView(signedIn,sessionRejected=false){
-const calls=[],failures=[];let failSecond=true,banNext=false;
+const calls=[],failures=[];let releaseRecommendations;let failSecond=true,banNext=false;
 const virtualConsole=new VirtualConsole();
 virtualConsole.on('jsdomError',error=>failures.push(error));
 virtualConsole.on('error',(...values)=>{const message=values.map(String).join(' ');if(!message.includes('pagination test failure'))failures.push(new Error(message));});
@@ -60,7 +60,10 @@ w.google={script:{get run(){
    const video={videoId:'video-page-'+page,title:'Pagination video '+page,author:'Test author',authorId:'UCtest',viewCount:100,publishedText:'今日',lengthSeconds:60,videoThumbnails:[]};
    const videos=Array.from({length:page===1?6:1},(_,index)=>index===0?video:{...video,videoId:video.videoId+'-'+index,title:'Fixture '+index});
    const data=failed?{error:'pagination test failure'}:{videos,hasMore:true};
-   w.setTimeout(()=>success({status:failed?503:200,body:JSON.stringify(data),headers:{'content-type':'application/json'}}),0);return;
+   const reply=()=>w.setTimeout(()=>success({status:failed?503:200,body:JSON.stringify(data),headers:{'content-type':'application/json'}}),0);
+   if(page===1 && !releaseRecommendations) releaseRecommendations=reply;
+   else reply();
+   return;
   }
   const data=session?(signedIn&&!sessionRejected?{user}:{error:'login required'}):request.path==='/api/account/history'?{history:[],version:0}:request.path.includes('/status')?{connected:false,configured:false}:request.path.includes('/limits')?{videos:0,searches:0,total:0}:[];
   w.setTimeout(()=>success({status:session&&(!signedIn||sessionRejected)?401:200,body:JSON.stringify(data),headers:{'content-type':'application/json'}}),0);
@@ -86,7 +89,12 @@ try{
  }
  await until(()=>w.document.querySelector('input[placeholder*="検索"]'));
  if(!sessionRejected){
+  await until(()=>releaseRecommendations && w.document.querySelector('.home-loading-poster'));
+  assert.equal(w.document.querySelector('[data-home-loading] [role="status"]').textContent,'おすすめの動画を読み込み中');
+  assert.equal(w.document.querySelectorAll('[data-home-loading] [data-feed-entry]').length,6);
+  releaseRecommendations();
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
+  assert.equal(w.document.querySelector('.home-loading-poster, [data-home-loading]'),null);
   const sizes=[...w.document.querySelectorAll('[data-home-cards] > [data-feed-entry]')].map(card=>card.dataset.cardSize);
   assert.deepEqual(sizes.slice(0,6),['large','small','small','normal','normal','normal']);
   assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
