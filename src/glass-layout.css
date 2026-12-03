@@ -1,20 +1,20 @@
 @import "./vendor/liquid-glass/surface.css";
 
 :root [data-layout="glass"], :root[data-pref-classic-layout="false"] .cinema-entry {
-  --paper:#f8f9fa; --surface:#fff; --ink:#171a1d; --muted:#555e65; --line:#dce0e3;
+  --paper:#fff; --surface:#fff; --ink:#171a1d; --muted:#555e65; --line:#dce0e3;
   --hover:#e8ecef; --accent:#106667; --selected:#dceeed; --glass:rgba(248,252,253,.75);
   --glass-edge:rgba(255,255,255,.86); --shadow:0 5px 20px rgba(21,33,38,.10);
   background:var(--paper)!important; color:var(--ink);
 }
 :root[data-theme="dark"] [data-layout="glass"], :root[data-theme="dark"][data-pref-classic-layout="false"] .cinema-entry {
-  --paper:#111416; --surface:#1a1e20; --ink:#f2f4f5; --muted:#b2babd; --line:#343a3d;
+  --paper:#101010; --surface:#1a1e20; --ink:#f2f4f5; --muted:#b2babd; --line:#343a3d;
   --hover:#2a3134; --accent:#94dad6; --selected:#243e3e; --glass:rgba(24,30,34,.76);
   --glass-edge:rgba(255,255,255,.2); --shadow:0 6px 22px rgba(0,0,0,.28);
 }
 
 :root [data-layout="glass"] :is(.app-navbar,.video-grid-region,.persistent-video-content,.cinema-history,.my-page,.subscription-feed,.channel-page) { background:transparent!important; color:var(--ink); }
 /* Keep the fixed search suggestions anchored to the viewport. */
-:root [data-layout="glass"] .app-header-wrap { isolation:isolate; background:transparent!important; border-bottom:1px solid var(--line); }
+:root [data-layout="glass"] .app-header-wrap { background:transparent!important; border-bottom:1px solid var(--glass-edge); }
 :root [data-layout="glass"] .app-navbar { max-width:1740px; margin:auto; box-shadow:none; }
 :root [data-layout="glass"] .navbar-search { margin-inline:auto; }
 :root [data-layout="glass"] .search-input-shell {
@@ -235,20 +235,13 @@
   box-shadow:inset 0 1px 1px #ffffffa3,inset -1px -1px 2px #a6cbd659,0 6px 22px #09192324;
 }
 
-/* One leading image and a smaller sequence keep source order intact. */
 :root [data-layout="glass"] [data-home-cards] { align-items:start; }
 :root [data-layout="glass"] [data-home-cards]>div { min-width:0; }
-:root [data-layout="glass"] [data-home-cards]>[data-featured] { grid-column:1 / -1; }
-:root [data-layout="glass"] [data-home-cards]>[data-featured] h3 { font-size:clamp(17px,1.7vw,23px); letter-spacing:-.025em; }
 @container video-grid (min-width:840px) {
   :root:not([data-pref-thumbnail-size=large]) [data-layout="glass"] [data-home-cards] { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  :root:not([data-pref-thumbnail-size=large]) [data-layout="glass"] [data-home-cards]>[data-featured] { grid-column:span 2; grid-row:span 2; }
 }
 @container video-grid (max-width:520px) {
   :root [data-layout="glass"] [data-home-cards] { column-gap:12px; row-gap:21px; }
-  :root [data-layout="glass"] [data-home-cards]>[data-featured] .thumbnail-frame { border-radius:14px; }
-  :root [data-layout="glass"] [data-home-cards]>:not([data-featured]) .video-card-avatar { display:none; }
-  :root [data-layout="glass"] [data-home-cards]>:not([data-featured]) .video-card>div:last-child>div { margin-left:0; }
 }
 
 /* Keep the duration, dock and menu reachable when surfaces meet. */
@@ -287,8 +280,8 @@
   --lg-shadow:0 1px 3px #0c243219;
   position:absolute; inset:0; z-index:-1; pointer-events:none;
 }
-:root[data-theme=dark] [data-layout="glass"] .header-glass { --lg-tint:23 28 32; --lg-opacity:.68; }
-:root [data-layout="glass"] .header-glass { --lg-radius:0; border-width:0 0 1px; }
+:root[data-theme=dark] [data-layout="glass"] .header-glass { --lg-tint:21 23 26; --lg-opacity:.48; }
+:root [data-layout="glass"] .header-glass { --lg-radius:0; --lg-opacity:.42; border-width:0 0 1px; }
 :root [data-layout="glass"] .poster-glass { --lg-tint:8 18 24; --lg-opacity:.42; backdrop-filter:none; -webkit-backdrop-filter:none; }
 :root [data-layout="glass"] .cinema-caption { background:transparent!important; border:0; box-shadow:none; }
 :root [data-layout="glass"] .navbar-menu { flex:none; }
@@ -307,7 +300,6 @@
 :root [data-layout="glass"] :is(.header-glass,.poster-glass,.mobile-bottom-nav,.search-input-shell,.shorts-side-actions,
   .channel-identity,.channel-navigation,.cinema-rail,.navbar-menu,.app-picker-trigger,.navbar-actions>button,
   .watch-actions>button,.watch-rating>button,.cinema-shortcuts a,.cinema-play,.feed-toolbar [role=group],
-  .search-microphone,.search-submit,.mobile-search-back,.shorts-side-actions>button>span,.channel-tab-scroll>a,.toggle-track,
   .mobile-video-grid>div>button[title="再生リストに保存"]) {
   --rim-finish:radial-gradient(120% 70% at 24% 0%,#ffffff45,transparent 58%);
   background-image:var(--rim-finish)!important;
@@ -336,7 +328,6 @@
 :root [data-layout="glass"][data-refraction] :is(.header-glass,.poster-glass,.mobile-bottom-nav,.search-input-shell,.shorts-side-actions,
   .channel-identity,.channel-navigation,.cinema-rail,.navbar-menu,.app-picker-trigger,.navbar-actions>button,
   .watch-actions>button,.watch-rating>button,.cinema-shortcuts a,.cinema-play,.feed-toolbar [role=group],
-  .search-microphone,.search-submit,.mobile-search-back,.shorts-side-actions>button>span,.channel-tab-scroll>a,.toggle-track,
   .mobile-video-grid>div>button[title="再生リストに保存"]) { --glass-optics:var(--lens) saturate(145%); }
 /* Studio Waldbach's single masked rim on the fallback glass, below all controls. */
 :root [data-layout="glass"]:not([data-refraction]) :is(.header-glass,.poster-glass)::after {
@@ -344,30 +335,42 @@
   mask-image:linear-gradient(black,transparent 9px,transparent calc(100% - 9px),black);
   mix-blend-mode:normal;
 }
-/* Rounded control surfaces inspired by the Liquid Glass Design gallery. */
-:root [data-layout="glass"] :is(.search-microphone,.mobile-search-back,.shorts-side-actions>button>span,.toggle-track) {
-  --lens:url("#glass-button");
+:root [data-layout="glass"] :is(.search-microphone,.mobile-search-back,.channel-tab-scroll>a,.toggle-track,.shorts-side-actions>button>span) {
+  background-image:none!important;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+:root [data-layout="glass"] :is(.navbar-menu,.app-picker-trigger,.navbar-actions>button,.watch-actions>button,.watch-rating>button) {
   border-radius:999px;
+  box-shadow:inset 0 1px 0 #ffffff73,0 1px 4px #101c2316;
 }
-:root [data-layout="glass"] .channel-tab-scroll>a {
-  --lens:url("#glass-pill");
-  border-radius:999px;
-  padding:.55rem .9rem;
-  margin-block:.25rem;
+:root [data-layout="glass"] .header-glass {
+  --rim-finish:linear-gradient(180deg,#ffffff48,transparent 22% 73%,#dbeafe45);
+  box-shadow:inset 0 1px 1px #ffffff68,inset 0 -1px 2px #aec4de63,0 3px 12px #0d182412;
 }
-:root [data-layout="glass"] :is(.channel-tab-scroll>a,.shorts-side-actions>button>span,.watch-actions>button,.navbar-menu,.cinema-play,.search-submit,.search-microphone,.toggle-track) {
-  --rim-finish:linear-gradient(152deg,#ffffff61 0%,transparent 24% 73%,#9fd7ff36 91%,#ffffff68);
-  box-shadow:inset 1px 2px 2px #ffffffb3,inset -1px -2px 2px #90bee08a,inset 0 0 0 1px #ffffff52,0 2px 5px #09182426;
+:root [data-layout="glass"]:not([data-refraction]) .header-glass {
+  -webkit-backdrop-filter:blur(12px) saturate(165%);
+  backdrop-filter:blur(12px) saturate(165%);
 }
-:root [data-layout="glass"] :is(.channel-tab-scroll>a[aria-current=page],.shorts-side-actions>button[aria-pressed=true]>span) {
-  --rim-finish:linear-gradient(150deg,#bdeaff99,transparent 55%,#80caff66);
+.cinema-rotation { display:flex; align-items:center; min-width:0; gap:8px; }
+.cinema-rotation .cinema-strip { flex:1; min-width:0; }
+.cinema-pause,.cinema-resume {
+  min-height:40px; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line);
 }
+.cinema-pause { display:grid; place-items:center; flex:none; width:40px; border-radius:50%; }
+.cinema-resume { display:flex; align-items:center; max-width:100%; gap:8px; padding:0 12px; margin-top:10px; border-radius:999px; }
+.cinema-resume :is(svg,small) { flex:none; }
+.cinema-resume span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.cinema-resume small { color:var(--muted); }
+:root [data-layout="glass"] .cinema-play { background-color:#fffd; }
 @media(prefers-reduced-motion:no-preference) {
-  :root:not([data-pref-reduce-motion=true]) [data-layout="glass"] :is(.navbar-menu,.cinema-play,.watch-actions>button,.shorts-side-actions>button>span,.channel-tab-scroll>a) {
-    transition:scale .16s ease-out,box-shadow .16s ease-out;
-  }
-  :root:not([data-pref-reduce-motion=true]) [data-layout="glass"] :is(.navbar-menu,.cinema-play,.watch-actions>button,.channel-tab-scroll>a):active,
-  :root:not([data-pref-reduce-motion=true]) [data-layout="glass"] .shorts-side-actions>button:active>span { scale:.94; }
+  :root:not([data-pref-reduce-motion=true]) .cinema-art { animation:cinema-reveal .38s ease-out both; }
+}
+@keyframes cinema-reveal {
+  from { opacity:.45; }
+  to { opacity:1; }
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
   :root [data-layout="glass"] :is(.liquid-glass,.mobile-bottom-nav,.search-input-shell,.shorts-side-actions,.channel-identity,.channel-navigation,
