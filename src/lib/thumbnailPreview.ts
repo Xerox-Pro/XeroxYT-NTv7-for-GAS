@@ -79,28 +79,46 @@ export async function thumbnailFrames(id: string, signal: AbortSignal, poster = 
 }
 
 // All cards share one observer and one active preview, including the home poster.
-type Candidate = {activate: (active: boolean) => void; visible: boolean};
+type Candidate = {activate: (active: boolean) => void; visible: boolean; area: Element};
 const candidates = new Map<Element, Candidate>();
 let observer: IntersectionObserver | undefined;
 let current: Element | undefined;
 let delay: ReturnType<typeof setTimeout>;
 let motion: MediaQueryList | undefined;
+let mouse: {x: number; y: number} | undefined;
+
+function canPreview() {
+  return !document.hidden && !motion?.matches &&
+    !(navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData;
+}
+
+function updatePointer(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' && !mouse) return;
+  mouse = event.pointerType === 'mouse' ? {x:event.clientX, y:event.clientY} : undefined;
+  schedule();
+}
+
 
 function nearest() {
-  if (document.hidden || motion?.matches || (navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData) return;
+  if (!canPreview()) return;
+  const focused = document.activeElement?.matches(':focus-visible') ? document.activeElement : null;
+  const pointed = mouse ? document.elementFromPoint(mouse.x, mouse.y) : null;
+  let hovered: Element | undefined;
   let distance = Infinity;
   let target: Element | undefined;
   for (const [element, candidate] of candidates) {
     if (!candidate.visible) continue;
+    if (focused && candidate.area.contains(focused)) return element;
+    if (pointed && candidate.area.contains(pointed)) hovered = element;
     const rect = element.getBoundingClientRect();
     const score = Math.abs(rect.top + rect.height/2 - innerHeight/2) + .25*Math.abs(rect.left + rect.width/2 - innerWidth/2);
     if (score < distance) { distance = score; target = element; }
   }
-  return target;
+  return hovered ?? target;
 }
 function schedule() {
   clearTimeout(delay);
-  if (current && (!candidates.get(current)?.visible || document.hidden || motion?.matches)) {
+  if (current && (!candidates.get(current)?.visible || !canPreview())) {
     candidates.get(current)?.activate(false);
     current = undefined;
   }
@@ -110,7 +128,7 @@ function schedule() {
     if (current) candidates.get(current)?.activate(false);
     current = next;
     if (next) candidates.get(next)?.activate(true);
-  }, 450);
+  }, matchMedia('(hover: none)').matches ? 2000 : 450);
 }
 export function observePreview(element: Element, activate: Candidate['activate']) {
   if (typeof IntersectionObserver === 'undefined') return;
@@ -126,8 +144,11 @@ export function observePreview(element: Element, activate: Candidate['activate']
     motion.addEventListener('change', schedule);
     window.addEventListener('scroll', schedule, {passive:true, capture:true});
     document.addEventListener('visibilitychange', schedule);
+    document.addEventListener('pointermove', updatePointer, {passive:true});
+    document.addEventListener('focusin', schedule);
+    document.addEventListener('focusout', schedule);
   }
-  candidates.set(element, {activate, visible:false});
+  candidates.set(element, {activate, visible:false, area:element.closest('article, a, button') ?? element.parentElement ?? element});
   observer.observe(element);
   return () => {
     observer?.unobserve(element);
@@ -138,6 +159,10 @@ export function observePreview(element: Element, activate: Candidate['activate']
     clearTimeout(delay);
     window.removeEventListener('scroll', schedule, true);
     document.removeEventListener('visibilitychange', schedule);
+    document.removeEventListener('pointermove', updatePointer);
+    document.removeEventListener('focusin', schedule);
+    document.removeEventListener('focusout', schedule);
+    mouse = undefined;
     motion?.removeEventListener('change', schedule);
   };
 }
