@@ -58,7 +58,8 @@ w.google={script:{get run(){
    const page=Number(new URL('https://fixture.test'+request.path).searchParams.get('page'));
    const failed=page===2&&failSecond;if(failed)failSecond=false;
    const video={videoId:'video-page-'+page,title:'Pagination video '+page,author:'Test author',authorId:'UCtest',viewCount:100,publishedText:'今日',lengthSeconds:60,videoThumbnails:[]};
-   const data=failed?{error:'pagination test failure'}:{videos:[video],hasMore:true};
+   const videos=Array.from({length:page===1?6:1},(_,index)=>index===0?video:{...video,videoId:video.videoId+'-'+index,title:'Fixture '+index});
+   const data=failed?{error:'pagination test failure'}:{videos,hasMore:true};
    w.setTimeout(()=>success({status:failed?503:200,body:JSON.stringify(data),headers:{'content-type':'application/json'}}),0);return;
   }
   const data=session?(signedIn&&!sessionRejected?{user}:{error:'login required'}):request.path==='/api/account/history'?{history:[],version:0}:request.path.includes('/status')?{connected:false,configured:false}:request.path.includes('/limits')?{videos:0,searches:0,total:0}:[];
@@ -86,6 +87,8 @@ try{
  await until(()=>w.document.querySelector('input[placeholder*="検索"]'));
  if(!sessionRejected){
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
+  const sizes=[...w.document.querySelectorAll('[data-home-cards] > [data-feed-entry]')].map(card=>card.dataset.cardSize);
+  assert.deepEqual(sizes.slice(0,6),['large','small','normal','normal','small','large']);
   assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
   assert.ok(!w.document.body.textContent.includes('デジタル暗記ペン'));
   const button=()=>[...w.document.querySelectorAll('button')].find(node=>['さらに読み込む','再試行'].includes(node.textContent));
@@ -116,6 +119,17 @@ try{
    const subscriptions=navigation.querySelector('a[href="#/feed/subscriptions"]');
    assert.equal(subscriptions.textContent,'登録チャンネル');
    assert.ok([...navigation.querySelectorAll('a')].every(link=>!link.href.includes('/channel/')));
+   const visibleLinks=()=>[...navigation.querySelectorAll('.radial-navigation-position:not([aria-hidden]) a')];
+   assert.equal(visibleLinks().length,4);
+   const initialLinks=visibleLinks().map(link=>link.hash);
+   const next=navigation.querySelector('[data-next]');
+   const previous=navigation.querySelector('[data-previous]');
+   next.click();
+   await until(()=>visibleLinks().some(link=>link.hash==='#/messages'));
+   assert.equal(visibleLinks().length,4);
+   assert.ok(!visibleLinks().some(link=>link.hash==='#/'));
+   previous.click();
+   await until(()=>visibleLinks().map(link=>link.hash).join()===initialLinks.join());
    subscriptions.click();
    await until(()=>w.location.hash==='#/feed/subscriptions' && !navigation.open);
  }
