@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import surfaceLicense from '../vendor/liquid-glass/LICENSE-css.txt?raw';
+import mapLicense from '../vendor/liquid-glass/LICENSE-map.txt?raw';
+import rimLicense from '../vendor/liquid-glass/LICENSE-rim.txt?raw';
 import { 
   ScrollText, 
   Copy, 
@@ -105,6 +108,18 @@ export default function LicensePage({ onBack }: LicensePageProps) {
             </p>
           </div>
         </section>
+
+        <details className="mb-6 text-sm">
+          <summary className="cursor-pointer">ガラス表示のライセンス</summary>
+          {[
+            ['liquid-glass', surfaceLicense],
+            ['liquid-glass-react', mapLicense],
+            ['Liquid Glass CSS – Studio Waldbach', rimLicense],
+          ].map(([name, license]) => <section key={name} className="mt-4">
+            <h3 className="font-semibold">{name}</h3>
+            <pre className="mt-1 whitespace-pre-wrap text-xs">{license}</pre>
+          </section>)}
+        </details>
 
         {/* フッター */}
         <footer className="text-center text-xs text-gray-400 py-4 border-t border-gray-100">

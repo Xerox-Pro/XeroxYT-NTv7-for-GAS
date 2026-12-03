@@ -121,7 +121,7 @@ export default function Sidebar({
       {/* レイアウトスペース確保用プレースホルダー (タブレット以下の画面幅でサイドバーがfixedになった時もmain要素がズレないようにする) */}
       <div className="rail-spacer hidden md:block xl:hidden shrink-0 w-[72px]" />
 
-      <aside
+      <aside id="video-sidebar"
         data-expanded={isOpen} className={`cinema-rail bg-white text-gray-900 z-40 transition-transform duration-200 overflow-y-auto select-none no-scrollbar border-r border-gray-200 shrink-0 ${
           isOpen 
             ? 'w-56 p-2.5 fixed xl:sticky top-0 md:top-[56px] h-screen md:h-[calc(100vh-56px)] left-0 translate-x-0 shadow-2xl xl:shadow-none' 
