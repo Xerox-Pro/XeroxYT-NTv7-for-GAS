@@ -1,6 +1,7 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {History, Library, Play, Settings2, TvMinimalPlay} from 'lucide-react';
+import {History, Library, Pause, Play, Settings2, TvMinimalPlay} from 'lucide-react';
+import {rankCandidates} from '../lib/localRecommendations.mjs';
 import {findResumeItems} from '../lib/playbackPosition.mjs';
 import type {Video, WatchHistoryItem} from '../types';
 import {formatDuration} from '../utils';
@@ -17,25 +18,58 @@ const shortcuts = [
 interface Props {
   history: WatchHistoryItem[];
   videos: Video[];
+  reduceMotion: boolean;
   onPlay: (id: string, video?: Video) => void;
 }
 
-type Pick = {id: string; title: string; author: string; image?: string; time?: number; video?: Video};
+const ROTATE_AFTER_MS = 10000;
 
-export default function GlassHome({history, videos, onPlay}: Props) {
+export default function GlassHome({history, videos, reduceMotion, onPlay}: Props) {
+  const resume = useMemo(() => findResumeItems(history)[0], [history]);
   const picks = useMemo(() => {
-    const items: Pick[] = findResumeItems(history).map(({video, time}) => ({
-      id: video.videoId, title: video.title, author: video.author, image: video.thumbnailUrl, time
-    }));
-    for (const video of videos) {
-      if (items.length === 5) break;
-      if (!video.videoId || video.isShort || video.isUpcoming || video.playlistId || (video.type && video.type !== 'video') || items.some(item => item.id === video.videoId)) continue;
-      items.push({id: video.videoId, title: video.title, author: video.author, image: video.videoThumbnails?.[0]?.url, video});
-    }
-    return items;
+    const candidates = videos.filter(video => video.videoId && !video.isShort &&
+      !video.isLive && !video.isLiveContent && !video.isUpcoming && !video.playlistId &&
+      (!video.type || video.type === 'video'));
+    const seen = history.map(item => item.videoId);
+    return rankCandidates(candidates.slice(0, 30), {seen, seed:'home'}).slice(0, 5);
   }, [history, videos]);
   const [selection, setSelection] = useState('');
-  const pick = picks.find(item => item.id === selection) ?? picks[0];
+  const [paused, setPaused] = useState(false);
+  const [pointerWithin, setPointerWithin] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const [visible, setVisible] = useState(() => !document.hidden);
+  const [systemReduceMotion, setSystemReduceMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [inView, setInView] = useState(false);
+  const posterRef = useRef<HTMLElement>(null);
+  const pick = picks.find(item => item.videoId === selection) ?? picks[0];
+  const pickId = pick?.videoId;
+  const hasPick = Boolean(pickId);
+  const nextId = picks.length > 1 ? picks[(picks.findIndex(item => item.videoId === pickId) + 1) % picks.length].videoId : undefined;
+  const motionDisabled = reduceMotion || systemReduceMotion;
+
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const updateVisibility = () => setVisible(!document.hidden);
+    const updateMotion = () => setSystemReduceMotion(media.matches);
+    document.addEventListener('visibilitychange', updateVisibility);
+    media.addEventListener('change', updateMotion);
+    return () => {
+      document.removeEventListener('visibilitychange', updateVisibility);
+      media.removeEventListener('change', updateMotion);
+    };
+  }, []);
+  useEffect(() => {
+    if (!hasPick || !posterRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= .35), {threshold:.35});
+    observer.observe(posterRef.current);
+    return () => observer.disconnect();
+  }, [hasPick]);
+  useEffect(() => {
+    if (!nextId || motionDisabled || paused || pointerWithin || focusWithin || !visible || !inView) return;
+    const timer = window.setTimeout(() => setSelection(nextId), ROTATE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [pickId, nextId, motionDisabled, paused, pointerWithin, focusWithin, visible, inView]);
+
   return <section className="cinema-home" aria-label="ホーム">
     <header className="cinema-heading">
       <h1>ホーム</h1>
@@ -43,24 +77,35 @@ export default function GlassHome({history, videos, onPlay}: Props) {
         {shortcuts.map(({to, label, Icon}) => <Link key={to} to={to} aria-label={label} title={label}><Icon size={18}/><span>{label}</span></Link>)}
       </nav>
     </header>
-    {pick && <div className="cinema-program">
-      <article className="cinema-poster" aria-live="polite">
-        <div className="cinema-art" key={pick.id}><VideoThumbnail preferMaxResolution videoId={pick.id} fallback={pick.image} sizes="(max-width: 700px) 100vw, 65vw"/>{!pick.video?.isLive && !pick.video?.isLiveContent && <ThumbnailPreview id={pick.id} poster/>}</div>
+    {pick && <div className="cinema-program"
+      onPointerEnter={event => {if(event.pointerType === 'mouse') setPointerWithin(true);}}
+      onPointerLeave={() => setPointerWithin(false)}
+      onFocus={() => setFocusWithin(true)}
+      onBlur={event => {if(!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);}}>
+      <article className="cinema-poster" ref={posterRef} aria-label="あなたへのおすすめ">
+        <div className="cinema-art" key={pick.videoId}><VideoThumbnail preferMaxResolution videoId={pick.videoId} fallback={pick.videoThumbnails?.[0]?.url} sizes="(max-width: 700px) 100vw, 65vw"/>{!motionDisabled && <ThumbnailPreview id={pick.videoId} poster/>}</div>
         <div className="cinema-caption">
           <span aria-hidden="true" className="liquid-glass poster-glass"/>
           <div className="cinema-credit"><p>{pick.author}</p><h2>{pick.title}</h2></div>
-          <button className="cinema-play" onClick={() => onPlay(pick.id, pick.video)}>
+          <button className="cinema-play" onClick={() => onPlay(pick.videoId, pick)}>
             <Play size={16} fill="currentColor" aria-hidden="true"/>
-            <span>{pick.time ? '続きから再生' : '動画を再生'}{pick.time && <small>{formatDuration(pick.time)} から</small>}</span>
+            <span>動画を再生</span>
           </button>
         </div>
       </article>
-      {picks.length > 1 && <nav className="cinema-strip" aria-label="ホームの動画を選ぶ">
-        {picks.map(item => <button key={item.id} type="button" aria-pressed={pick.id === item.id} onClick={() => setSelection(item.id)}>
-          <span className="cinema-still"><VideoThumbnail videoId={item.id} fallback={item.image} sizes="100px"/></span>
+      {picks.length > 1 && <div className="cinema-rotation">
+        {!motionDisabled && <button className="cinema-pause" type="button" aria-label={paused ? 'おすすめの自動切り替えを再開' : 'おすすめの自動切り替えを停止'} onClick={() => setPaused(value => !value)}>
+          {paused ? <Play size={16}/> : <Pause size={16}/>}
+        </button>}
+        <nav className="cinema-strip" aria-label="ホームの動画を選ぶ">
+        {picks.map(item => <button key={item.videoId} type="button" aria-pressed={pick.videoId === item.videoId} onClick={() => setSelection(item.videoId)}>
+          <span className="cinema-still"><VideoThumbnail videoId={item.videoId} fallback={item.videoThumbnails?.[0]?.url} sizes="100px"/></span>
           <span className="cinema-track"><strong>{item.title}</strong><small>{item.author}</small></span>
         </button>)}
-      </nav>}
+      </nav></div>}
     </div>}
+    {resume && <button className="cinema-resume" type="button" onClick={() => onPlay(resume.video.videoId)}>
+      <History size={16} aria-hidden="true"/> <span>続きから · {resume.video.title}</span><small>{formatDuration(resume.time)}</small>
+    </button>}
   </section>;
 }

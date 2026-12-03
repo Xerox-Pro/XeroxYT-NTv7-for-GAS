@@ -1174,7 +1174,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
             >
               {view==='search'&&searchQuery&&<div className="mobile-search-filters no-scrollbar" aria-label="検索結果の絞り込み">{['すべて','ショート','未視聴','視聴済み','動画'].map(filter=><button type="button" key={filter} aria-pressed={filter==='ショート'?searchParams.get('type')==='shorts':filter==='動画'?searchParams.get('type')==='video':filter==='すべて'?(!searchParams.get('type')&&mobileSearchFilter==='すべて'):mobileSearchFilter===filter} onClick={()=>{if(filter==='ショート'||filter==='動画'||filter==='すべて'){const next=new URLSearchParams(searchParams);if(filter==='すべて')next.delete('type');else next.set('type',filter==='ショート'?'shorts':'video');navigate('/results?'+next);}else setMobileSearchFilter(filter);}}>{filter}</button>)}</div>}
               {view === 'home' && !displayPrefs.classicLayout && (
-                <GlassHome history={watchHistory} videos={loading ? [] : videos} onPlay={handleVideoSelect} />
+                <GlassHome history={watchHistory} videos={videos} reduceMotion={displayPrefs.reduceMotion} onPlay={handleVideoSelect} />
               )}
               {/* カテゴリーバー（ホーム ＆ 検索画面のみ） */}
               {view === 'home' && googleStatusReady && !userInfo && !displayPrefs.hideCategories && (
@@ -1391,8 +1391,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               {/* 動画リスト */}
               <div data-home-cards={glassHome && !feedList || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                 {resultVideos.map((video, idx) => (
-                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry
-                    data-featured={view === 'home' && (idx % 12 === 0 || idx % 12 === 7) || undefined}>
+                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry>
                     <VideoCard
                       video={video}
                       animateEntry={false}
