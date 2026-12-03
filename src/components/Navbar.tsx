@@ -407,17 +407,8 @@ export default function Navbar({
         )}
       </AnimatePresence>
 
-      {/* 左側: サイドバー切り替え + YouTubeロゴ */}
+      {/* 左側: アプリ切替とロゴ */}
       <div className="navbar-brand flex items-center gap-4 shrink-0">
-        <motion.button 
-          onClick={toggleSidebar} 
-          whileTap={{ scale: 0.88 }}
-          className="navbar-menu p-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 text-gray-800"
-          type="button" aria-controls="video-sidebar" aria-expanded={sidebarOpen}
-          aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'} title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
-        >
-          {sidebarOpen ? <PanelLeftClose size={22}/> : <PanelLeftOpen size={22}/>}
-        </motion.button>
         <AppSwitcher/>
       </div>
       
@@ -687,6 +678,15 @@ export default function Navbar({
 
         {account && <button className="navbar-account" aria-label="マイページを開く" title={profile.name} onClick={()=>navigate('/feed/library')}>{profile.avatar ? <img src={profile.avatar} alt=""/> : <User size={22}/>}</button>}
       </div>
+      <motion.button
+        onClick={toggleSidebar}
+        whileTap={{ scale: 0.88 }}
+        className="navbar-menu p-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 text-gray-800"
+        type="button" aria-controls="video-sidebar" aria-expanded={sidebarOpen}
+        aria-label={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'} title={sidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
+      >
+        {sidebarOpen ? <PanelLeftClose size={22}/> : <PanelLeftOpen size={22}/>}
+      </motion.button>
     </header>
   );
 }

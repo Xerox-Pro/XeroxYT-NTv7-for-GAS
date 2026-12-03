@@ -1,6 +1,6 @@
 import {useFeedEntrance} from './hooks/useFeedEntrance';
 import GlassHome from './components/GlassHome';
-import HeaderGlass from './components/HeaderGlass';
+import GlassFilters, {supportsGlassRefraction} from './components/GlassFilters';
 import './glass-layout.css';
 import DisplaySettings from './components/DisplaySettings';
 import Announcements from './components/Announcements';
@@ -1092,13 +1092,14 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
     }).catch(error=>{if(generation===youtubeGeneration.current&&activeMixRef.current?.id===requestMix.id){setYoutubeActionError('ミックスリストの続きの取得に失敗しました。現在の再生は継続します。');setActiveMix(null);}}).finally(()=>{mixLoading.current=false;setMixBusy(false);});
   },[activeMix?.cursor,playlistQueueIndex,currentPlaylistQueue.length,mixBusy]);
   return (
-    <div ref={appRoot} data-view={view} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+    <div ref={appRoot} data-view={view} data-refraction={!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction || undefined} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+      {!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction && <GlassFilters/>}
       {youtubeActionError&&<div role="alert" className="youtube-action-toast">{youtubeActionError}<button onClick={()=>setYoutubeActionError('')}>閉じる</button></div>}
       {openingMix&&<div role="status" aria-live="polite" className="youtube-action-toast"><span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" aria-hidden="true"/><span>ミックスリストを読み込み中…<span className="block max-w-64 truncate text-white/70">{openingMix}</span></span></div>}
       <TopProgressBar isLoading={loading || loadingMore || !!openingMix} />
       {/* ナビゲーションバー: 常に上部に固定しつつ、コンテンツと被らないようにする */}
       {!isSocial&&<div className="app-header-wrap w-full shrink-0 sticky top-0 z-50 bg-white">
-        {!displayPrefs.classicLayout && <HeaderGlass/>}
+        {!displayPrefs.classicLayout && <span className="liquid-glass header-glass" aria-hidden="true"/>}
         <Navbar
           sidebarOpen={isSidebarOpen}
           onSearch={handleSearch}
