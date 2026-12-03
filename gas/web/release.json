@@ -1,12 +1,10 @@
 {
   "version": 1,
-  "entry": "app-Dgd-_XNa.js",
-  "css": "style-B0BAV8oa.css",
+  "entry": "app-BhddIobA.js",
+  "css": "style-CdinePM5.css",
   "appHtml": "server/App.html",
   "server": "server-runtime.json",
   "serverHash": "99932a60352d873f92c9fbd3c7958e6d8199e6f80afc9ef585d3735a136ad468",
-  "builtAt": 1796288126688,
-  "source": "323fb4f17bc89c4adee45677bb291a17fc5ed10e",
-  "revision": "067ab012a95cba8407e1bb2e13a5073ed1f1d7a4",
-  "publishedAt": 1796288134205
+  "builtAt": 1796302142304,
+  "source": "fc116964dbb86dada6a46e77af127c01c46e7127"
 }
