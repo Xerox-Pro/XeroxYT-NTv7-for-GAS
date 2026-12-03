@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw } from '../icons';
+import { RefreshCw } from 'lucide-react';
 
 export default function PWAUpdateIndicator() {
   const [isUpdating, setIsUpdating] = useState(false);

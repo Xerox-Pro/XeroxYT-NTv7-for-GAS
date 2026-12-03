@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Info, Play, Loader2 } from '../icons';
+import { Search, Info, Play, Loader2 } from 'lucide-react';
 import { fetchJSON } from '../utils';
 
 export default function DebugAPI() {

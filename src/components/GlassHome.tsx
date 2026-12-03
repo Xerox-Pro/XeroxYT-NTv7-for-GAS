@@ -1,6 +1,6 @@
 import {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {History, Library, Play, Settings2, TvMinimalPlay} from '../icons';
+import {History, Library, Play, Settings2, TvMinimalPlay} from 'lucide-react';
 import {findResumeItems} from '../lib/playbackPosition.mjs';
 import type {Video, WatchHistoryItem} from '../types';
 import {formatDuration} from '../utils';
@@ -9,9 +9,9 @@ import VideoThumbnail from './VideoThumbnail';
 import rimMap from '../assets/lens-rim.png?inline';
 
 const shortcuts = [
+  {to: '/feed/library', label: 'ライブラリ', Icon: Library},
   {to: '/feed/history', label: '視聴履歴', Icon: History},
   {to: '/feed/subscriptions', label: '登録チャンネル', Icon: TvMinimalPlay},
-  {to: '/feed/library', label: 'マイページ', Icon: Library},
   {to: '/settings', label: '表示・再生設定', Icon: Settings2},
 ];
 
@@ -59,10 +59,9 @@ export default function GlassHome({history, videos, onPlay}: Props) {
       <article className="cinema-poster" aria-live="polite">
         <div className="cinema-art" key={pick.id}><VideoThumbnail videoId={pick.id} fallback={pick.image} sizes="(max-width: 700px) 100vw, 65vw"/>{!pick.video?.isLive && !pick.video?.isLiveContent && <ThumbnailPreview id={pick.id}/>}</div>
         <div className="cinema-caption">
-          <p>{pick.author}</p>
-          <h2>{pick.title}</h2>
+          <div className="cinema-credit"><p>{pick.author}</p><h2>{pick.title}</h2></div>
           <button className="cinema-play" onClick={() => onPlay(pick.id, pick.video)}>
-            <span className="cinema-orb"><Play size={19} fill="currentColor"/></span>
+            <Play size={16} fill="currentColor" aria-hidden="true"/>
             <span>{pick.time ? '続きから再生' : '動画を再生'}{pick.time && <small>{formatDuration(pick.time)} から</small>}</span>
           </button>
         </div>

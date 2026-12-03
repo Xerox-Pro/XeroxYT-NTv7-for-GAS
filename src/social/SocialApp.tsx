@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {Home,Compass,Clapperboard,Send,UserRound,Search,Heart,Bookmark,MessageCircle,Share2,Plus,Settings,ExternalLink,ArrowDown,ArrowUp,X,Music2,LogIn,LogOut,Loader2,Info} from '../icons';
+import {Home,Compass,Clapperboard,Send,UserRound,Search,Heart,Bookmark,MessageCircle,Share2,Plus,Settings,ExternalLink,ArrowDown,ArrowUp,X,Music2,LogIn,LogOut,Loader2,Info} from 'lucide-react';
 import AppSwitcher from '../components/AppSwitcher';
 import {externalPage,parseSocialLink,newestFirst} from './services.mjs';
 import {Item,Service,Signals,learn,rank,read,socialRequest,write} from './client';

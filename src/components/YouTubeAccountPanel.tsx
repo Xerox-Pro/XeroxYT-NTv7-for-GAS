@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Link2,LogOut,ExternalLink} from '../icons';
+import {Link2,LogOut,ExternalLink} from 'lucide-react';
 import type {UserInfo,Video} from '../types';
 export default function YouTubeAccountPanel({user,flow,error,featureErrors,liked,notifications,onLink,onCancel,onUnlink,onVideoSelect,onPlaylistPlay}:{user:UserInfo|null;flow:{userCode:string;verificationUrl:string;expiresAt?:number}|null;error:string|null;featureErrors:string[];liked:Video[];notifications:{id:string;message:string;videoId?:string}[];onLink:()=>void|Promise<void>;onCancel:()=>void;onUnlink:()=>void;onVideoSelect:(id:string,video?:Video)=>void;onPlaylistPlay?:(id:string,title:string,videos:Video[],startId:string)=>void}){
  const [busy,setBusy]=useState(false);

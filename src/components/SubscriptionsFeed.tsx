@@ -9,7 +9,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { ChannelSubscription, Video } from '../types';
 import VideoCard from './VideoCard';
 import Avatar from './Avatar';
-import { Loader2, BellRing, Sparkles, Check } from '../icons';
+import { Loader2, BellRing, Sparkles, Check } from 'lucide-react';
 import { fetchJSON } from '../utils';
 
 interface SubscriptionsFeedProps {

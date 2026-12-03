@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {Menu,X,SlidersHorizontal,Timer} from '../icons';
+import {Menu,X,SlidersHorizontal,Timer} from 'lucide-react';
 import {playerDefaults,updatePlayerPreferences,usePlayerPreferences,type PlayerPreferences} from '../lib/playerPreferences';
 export default function PlaybackSettings({children,short=false}:{children?:ReactNode;short?:boolean}){
  const [open,setOpen]=useState(false);const dialog=useRef<HTMLDialogElement>(null);const button=useRef<HTMLButtonElement>(null);

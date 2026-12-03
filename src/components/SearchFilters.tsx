@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {SlidersHorizontal,X,Check} from '../icons';
+import {SlidersHorizontal,X,Check} from 'lucide-react';
 import {normalizeSearchFilters,searchFilterParams,SEARCH_FILTER_GROUPS,SEARCH_FEATURES} from '../../search-filters.mjs';
 export default function SearchFilters({params,onApply}:{params:URLSearchParams;onApply:(params:URLSearchParams)=>void}){
  const [open,setOpen]=useState(false);const [draft,setDraft]=useState(()=>normalizeSearchFilters(params));const panel=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);

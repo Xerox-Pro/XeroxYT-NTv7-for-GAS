@@ -1,3 +1,4 @@
+import { diversifyShorts } from '../lib/shortsShelfOrder.mjs';
 import VideoThumbnail from './VideoThumbnail';
 import {useYouTubeLinked} from '../lib/youtubeConnection';
 import PlaybackSettings from './PlaybackSettings';
@@ -12,7 +13,7 @@ import { loadShortsRanking } from '../lib/rankingClient.mjs';
 import { withShortsInterests } from '../lib/shortsInterests.mjs';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, ThumbsUp, MessageCircle, AlignLeft, X, ArrowLeft, Search, Share2, MoreVertical, Captions, Volume2, VolumeX, ChevronsDown } from '../icons';
+import { Loader2, ThumbsUp, MessageCircle, AlignLeft, X, ArrowLeft, Search, Share2, MoreVertical, Captions, Volume2, VolumeX, ChevronsDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Avatar from './Avatar';
 import { Video } from '../types';
@@ -259,7 +260,7 @@ export default function ShortsViewer({ initialId, initialVideo, context, onRecor
       if(personalized)personalCursor.current=data.continuation||'';
       const fetched=(data.videos||[]).filter((video:Video)=>video.isShort);
       const items:Video[]=personalized?excludeSeenShorts(fetched,readSeenShorts(),seed.current?.videoId):rankCandidates(excludeSeenShorts(fetched,readSeenShorts(),seed.current?.videoId),{short:true,seed:session,seen:readSeenShorts()});
-      setRegular(previous => appendShortsInOrder(previous,items));
+      setRegular(previous => appendShortsInOrder(previous,personalized || context.source === 'search' ? items : diversifyShorts(items,previous)));
       setHasMore(Boolean(data.hasMore));
     }).catch(reason => { if (!cancelled) setError(reason.message || 'ショートを読み込めませんでした。'); })
       .finally(() => { if (!cancelled) { pending.current = false; setLoading(false); } });
@@ -321,7 +322,7 @@ export default function ShortsViewer({ initialId, initialVideo, context, onRecor
     const adapt = (list: Video[]) => {
       let end = 0;
       list.forEach((v, i) => { if (locked.has(v.videoId)) end = i + 1; });
-      return [...list.slice(0, end), ...rankCandidates(list.slice(end), { short: true, seed: session, seen: readSeenShorts() })];
+      return [...list.slice(0, end), ...diversifyShorts(rankCandidates(list.slice(end), { short: true, seed: session, seen: readSeenShorts() }),list.slice(0,end))];
     };
     setRegular(adapt); setRanking(adapt);
   }, [activeId]);
@@ -413,7 +414,7 @@ export default function ShortsViewer({ initialId, initialVideo, context, onRecor
         return <article className="shorts-slide" key={video.videoId} data-short-id={video.videoId} aria-label={info.title}>
           <div className="shorts-player-row">
           {prepare ? <ShortEmbed video={video} active={active} captionsEnabled={captionsEnabled} autoScroll={autoScroll} onEnded={advanceOnEnd} isSelected={() => !isShortsLocation(route.current.pathname) || activeRef.current === video.videoId} onRecord={detail => { recordSeenShort(detail.videoId!); onRecord(detail); }} onMetadata={detail => setMetadata(previous => ({ ...previous, [detail.videoId!]: detail }))}>{overlay}</ShortEmbed>
-            : <div className="shorts-frame"><VideoThumbnail preferMaxResolution videoId={video.videoId} fallback={video.videoThumbnails[0]?.url} sizes="100vw"/>{overlay}</div>}
+            : <div className="shorts-frame"><VideoThumbnail preferMaxResolution videoId={video.videoId} fallback={video.videoThumbnails?.[0]?.url} sizes="100vw"/>{overlay}</div>}
           <div className="shorts-side-actions">
             <button aria-label={youtubeLinked?'高評価':'高評価（この端末に保存）'} aria-pressed={!!likes[video.videoId!]} title={youtubeLinked?'YouTubeの高評価を切り替え':'この端末に保存・YouTubeには送信されません'} onClick={async () => {
               const id=video.videoId!;if(likeRequests.current.has(id))return;likeRequests.current.add(id);
