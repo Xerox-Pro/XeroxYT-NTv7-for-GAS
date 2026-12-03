@@ -1072,23 +1072,31 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const resultVideos = videos.filter(video => {if(video.isShort && !(view==='search'&&searchParams.get('type')==='shorts'))return false;if(view!=='search'||!phoneLayout)return true;if(mobileSearchFilter==='ショート')return false;const watched=watchHistory.some(item=>item.videoId===video.videoId);return mobileSearchFilter==='未視聴'?!watched:mobileSearchFilter==='視聴済み'?watched:true;});
 
   const glassHome = view === 'home' && !displayPrefs.classicLayout;
-  const featuredHomeVideos = useMemo(() => {
-    const featured = new Set<string>();
-    if (!glassHome || feedList) return featured;
+  const homeCardLayout = useMemo(() => {
+    if (!glassHome || feedList) return undefined;
 
-    const candidates = videos.filter(video => !video.isShort);
+    const cards = videos.filter(video => !video.isShort).map(video => ({video, featured:false}));
     const seen = watchHistory.map(item => item.videoId);
-    // Keep the original rhythm of two large cards per twelve recommendations.
-    for (let start = 0; start < candidates.length; start += 12) {
-      for (const offset of [0, 7]) {
-        const nearby = candidates.slice(start + offset, start + offset + 3)
+    for (let start = 0; start + 2 < cards.length; start += 12) {
+      // Each feature starts a group of three. Its two neighbors fill the
+      // right column on desktop and form a complete row on phones.
+      for (const offset of [0, 9]) {
+        const index = start + offset;
+        const group = cards.slice(index, index + 3);
+        if (group.length < 3) continue;
+        const candidates = group.map(card => card.video)
           .filter(video => !video.playlistId && (!video.type || video.type === 'video'));
-        const [pick] = rankCandidates(nearby, {seen, seed:'home-feed', recordDebug:false});
-        if (pick) featured.add(pick.videoId);
+        const [pick] = rankCandidates(candidates, {seen, seed:'home-feed', recordDebug:false});
+        const selected = group.findIndex(card => card.video === pick);
+        if (selected < 0) continue;
+
+        const [feature] = group.splice(selected, 1);
+        cards.splice(index, 3, {...feature, featured:true}, ...group);
       }
     }
-    return featured;
+    return cards;
   }, [glassHome, feedList, videos, watchHistory]);
+  const feedCards = homeCardLayout ?? resultVideos.map(video => ({video, featured:false}));
   const shortsInsideFeed = glassHome && resultVideos.length > 0;
   const showFirstShelf = !displayPrefs.hideShorts && (view === 'home' ? googleStatusReady : view === 'search' && !hasSearchFilters);
   const firstShortsShelf = showFirstShelf && <ShortsShelf
@@ -1407,8 +1415,8 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                 </div></div>}
               {/* 動画リスト */}
               <div data-home-cards={glassHome && !feedList || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-                {resultVideos.map((video, idx) => (
-                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry data-featured={featuredHomeVideos.has(video.videoId) || undefined}>
+                {feedCards.map(({video, featured}, idx) => (
+                  <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry data-featured={featured || undefined}>
                     <VideoCard
                       video={video}
                       animateEntry={false}
