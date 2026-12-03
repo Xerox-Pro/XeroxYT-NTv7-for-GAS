@@ -1,7 +1,7 @@
 import {learnedTerms} from '../lib/localRecommendations.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from '../icons';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchJSON } from '../utils';
 
 interface CategoryBarProps {

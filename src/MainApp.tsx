@@ -47,7 +47,7 @@ import DetectedSearchHeader from './components/DetectedSearchHeader';
 import SearchChannelCard from './components/SearchChannelCard';
 import { Video, ChannelSubscription, WatchHistoryItem, UserPlaylist, ShortVideo, UserInfo, SearchChannel } from './types';
 import { localAI } from './lib/intelligence';
-import { Loader2, AlertCircle, User, Home, Zap, PlaySquare, Folder } from './icons';
+import { Loader2, AlertCircle, User, Home, Zap, PlaySquare, Folder, LayoutGrid, List } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { fetchJSON, parseYouTubeUrl } from './utils';
 
@@ -69,6 +69,13 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
 
   const [view, setView] = useState<'home' | 'search' | 'video' | 'shorts' | 'channel' | 'subscriptions' | 'library' | 'history' | 'debug' | 'system' | 'messages' | 'license' | 'settings' | 'announcements'>('home');
   const displayPrefs=useDisplayPreferences();
+  const [feedList, setFeedList] = useState(() => {
+    try { return localStorage.getItem('xerox_home_feed_view') === 'list'; } catch { return false; }
+  });
+  function changeFeedView(list: boolean) {
+    setFeedList(list);
+    try { localStorage.setItem('xerox_home_feed_view', list ? 'list' : 'grid'); } catch {}
+  }
   const siteAccount = useSiteAccount();
   useEffect(()=>{if(!siteAccount?.isMaster)return;const open=(event:Event)=>{const target=(event as CustomEvent).detail?.target;if(typeof target==='string'){sessionStorage.setItem('xerox_dm_compose',target);navigate('/messages');}};window.addEventListener('xerox-open-dm',open);return()=>window.removeEventListener('xerox-open-dm',open);},[siteAccount?.isMaster,navigate]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1368,9 +1375,13 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               />}
 
               {view==='search'&&phoneLayout&&mobileSearchFilter!=='ショート'&&resultVideos.length===0&&searchChannels.length===0&&<p className="mobile-search-empty">この条件に一致する動画はありません。</p>}
-              {view === 'home' && !displayPrefs.classicLayout && resultVideos.length > 0 && <h2 className="cinema-feed-title">{selectedCategory === 'すべて' ? 'おすすめの動画' : selectedCategory}</h2>}
+              {view === 'home' && !displayPrefs.classicLayout && resultVideos.length > 0 && <div className="feed-toolbar"><h2 className="cinema-feed-title">{selectedCategory === 'すべて' ? 'おすすめの動画' : selectedCategory}</h2>
+                <div role="group" aria-label="おすすめの表示形式">
+                  <button type="button" aria-label="カード表示" title="カード表示" aria-pressed={!feedList} onClick={() => changeFeedView(false)}><LayoutGrid size={17}/></button>
+                  <button type="button" aria-label="リスト表示" title="リスト表示" aria-pressed={feedList} onClick={() => changeFeedView(true)}><List size={19}/></button>
+                </div></div>}
               {/* 動画リスト */}
-              <div className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+              <div data-feed-list={view === 'home' && !displayPrefs.classicLayout && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                 {resultVideos.map((video, idx) => (
                   <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group">
                     <VideoCard
@@ -1423,7 +1434,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       </div>
 
       {!isSocial&&<nav className="mobile-bottom-nav" aria-label="メインメニュー">
-        {[{to:'/', label:'ホーム', Icon:Home, current:'home'}, {to:'/shorts', label:'ショート', Icon:Zap, current:'shorts'}, {to:'/feed/subscriptions', label:'登録チャンネル', Icon:PlaySquare, current:'subscriptions'}, {to:'/feed/library', label:'マイページ', Icon:User, current:'library'}].map(({to, label, Icon, current}) => <Link key={to} to={to} aria-current={view === current ? 'page' : undefined}><>{current === 'library' && deviceProfile.avatar ? <img src={deviceProfile.avatar} alt="" className="mobile-profile-avatar"/> : <Icon size={23} strokeWidth={view === current ? 2.5 : 1.8}/>}</><span>{label}</span></Link>)}
+        {[{to:'/', label:'ホーム', Icon:Home, current:'home'}, {to:'/shorts', label:'ショート', Icon:Zap, current:'shorts'}, {to:'/feed/subscriptions', label:'登録チャンネル', Icon:PlaySquare, current:'subscriptions'}, {to:'/feed/library', label:displayPrefs.classicLayout?'マイページ':'ライブラリ', Icon:displayPrefs.classicLayout?User:Folder, current:'library'}].map(({to, label, Icon, current}) => <Link key={to} to={to} aria-current={view === current ? 'page' : undefined}><>{current === 'library' && displayPrefs.classicLayout && deviceProfile.avatar ? <img src={deviceProfile.avatar} alt="" className="mobile-profile-avatar"/> : <Icon size={23} strokeWidth={view === current ? 2.5 : 1.8}/>}</><span>{label}</span></Link>)}
       </nav>}
 
       {/* プレイリスト保存モーダル */}

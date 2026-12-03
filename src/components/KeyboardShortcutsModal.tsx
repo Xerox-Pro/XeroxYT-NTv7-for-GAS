@@ -12,7 +12,7 @@ import {
   SkipForward, 
   Search,
   Sliders
-} from '../icons';
+} from 'lucide-react';
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;

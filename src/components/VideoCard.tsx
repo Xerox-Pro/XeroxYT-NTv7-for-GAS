@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Video } from '../types';
 import { formatNumberJP, formatDuration } from '../utils';
-import { PlayCircle, ListMusic } from '../icons';
+import { PlayCircle, ListMusic } from 'lucide-react';
 import Avatar from './Avatar';
 
 interface VideoCardProps {

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {ArrowLeft,MessageCircle,Send,SquarePen,Users,ShieldCheck} from '../icons';
+import {ArrowLeft,MessageCircle,Send,SquarePen,Users,ShieldCheck} from 'lucide-react';
 import {useSiteAccount} from './AccountGate';
 import GroupMessages,{MessagingProfile} from './GroupMessages';
 import './messages.css';

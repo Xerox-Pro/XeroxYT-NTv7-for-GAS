@@ -25,7 +25,7 @@ import {
   ListMusic, Radio, Users, DollarSign, Sparkles, History, Smile, RotateCw, X, Bell,
   Captions, Play, Pause, RotateCcw, Volume2, VolumeX, Maximize2, Minimize2, Gauge, SkipForward, FastForward, Keyboard,
   AlertTriangle, PictureInPicture2
-} from '../icons';
+} from 'lucide-react';
 import Avatar from './Avatar';
 import LiveChat from './LiveChat';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
@@ -334,6 +334,7 @@ export default function VideoPlayer({
   const [relatedPage, setRelatedPage] = useState(1);
   const [hasMoreRelated, setHasMoreRelated] = useState(true);
   const [loadingMoreRelated, setLoadingMoreRelated] = useState(false);
+  const relatedHeading = useRef<HTMLHeadingElement>(null);
   const relatedEndRef = useRef<HTMLDivElement>(null);
 
   const [showMultiChannelDialog, setShowMultiChannelDialog] = useState(false);
@@ -1273,6 +1274,11 @@ export default function VideoPlayer({
 
           <h1 className="text-lg lg:text-xl font-bold text-gray-900 mb-3 leading-snug break-all">
             <button type="button" className="watch-title-button" aria-label="動画タイトルから概要欄を開く" onClick={() => setIsDescExpanded(true)}>{activeVideo.title}</button>
+            {!isMini && isRelatedOpen && <button type="button" className="related-jump" onClick={() => {
+              relatedHeading.current?.scrollIntoView({block:'start'});
+              relatedHeading.current?.focus({preventScroll:true});
+            }}>関連動画を見る <ChevronDown size={15}/></button>}
+
           </h1>
           <button type="button" className="mobile-title-details" aria-label="動画の概要を開く" onClick={()=>setIsDescExpanded(true)}>{formatNumberJP(activeVideo.viewCount)} 回視聴 · {activeVideo.publishedText}<strong>…もっと見る</strong></button>
 
@@ -1604,8 +1610,9 @@ export default function VideoPlayer({
 
         {isRelatedOpen && (
           <div className="watch-recommendations flex flex-col gap-3">
+            <h2 tabIndex={-1} ref={relatedHeading} className="related-heading">関連動画</h2>
             {/* カテゴリフィルターチップ（ユーザー添付の画像スタイル） */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+            <div className="related-filters flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
               {[
                 { id: 'all', label: 'すべて' },
                 { id: 'author', label: `提供: ${activeVideo?.author || 'チャンネル'}` },
@@ -1614,7 +1621,7 @@ export default function VideoPlayer({
                 { id: 'recent', label: '最近アップロード' },
               ].map((chip) => (
                 <button
-                  key={chip.id}
+                  key={chip.id} aria-pressed={relatedFilter === chip.id}
                   onClick={() => setRelatedFilter(chip.id)}
                   className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors text-xs ${
                     relatedFilter === chip.id
@@ -1627,14 +1634,14 @@ export default function VideoPlayer({
               ))}
             </div>
 
-            <ShortsShelf context={{ source: 'related', videoId }} onSelect={(video) => onVideoSelect(video.videoId!, video)} />
 
+
+            <div className="watch-related-grid">
             {/* 関連動画リスト（履歴動画もしれっとブレンド） */}
             {blendedRecommendations.filter(v => !v.isShort).map((recVideo, idx) => (
               <div
                 key={`${recVideo.videoId}-${recVideo.playlistId || ''}-${idx}`}
-                className="watch-related-card flex gap-2.5 group cursor-pointer"
-                onClick={() => onVideoSelect(recVideo.videoId || '', recVideo)}
+                className="watch-related-card flex gap-2.5 group"
               >
                 <div className="thumbnail-frame w-[160px] shrink-0 relative aspect-video rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
                   <img
@@ -1651,8 +1658,8 @@ export default function VideoPlayer({
                     )}
                   </div>
                 </div>
-                <div className="flex flex-col gap-0.5 overflow-hidden py-0.5 pr-1 flex-1">
-                  <h4 className="font-semibold text-gray-900 leading-snug line-clamp-2 text-xs group-hover:text-blue-600 transition-colors">
+                <div className="related-info flex flex-col gap-0.5 overflow-hidden py-0.5 pr-1 flex-1">
+                  <h4 className="font-semibold text-gray-900 leading-snug line-clamp-2 text-xs">
                     {recVideo.title}
                   </h4>
                   <div className="flex flex-col text-[11px] text-gray-500 mt-1 font-normal">
@@ -1674,9 +1681,13 @@ export default function VideoPlayer({
                     </div>
                   </div>
                 </div>
+                <button type="button" className="related-play-target" aria-label={recVideo.title}
+                  onClick={() => onVideoSelect(recVideo.videoId || '', recVideo)} />
               </div>
             ))}
 
+            </div>
+            <ShortsShelf context={{ source: 'related', videoId }} onSelect={(video) => onVideoSelect(video.videoId!, video)} />
             {/* 関連動画自動無限スクロール監視要素 & ローディング表示 */}
             <div ref={relatedEndRef} className="h-6" />
             {loadingMoreRelated && (

@@ -1,4 +1,4 @@
-import {ChevronUp,ChevronDown,X,Shuffle,Repeat,Repeat1,SkipBack,SkipForward,Play} from '../icons';
+import {ChevronUp,ChevronDown,X,Shuffle,Repeat,Repeat1,SkipBack,SkipForward,Play} from 'lucide-react';
 import type {Video} from '../types';
 import VideoThumbnail from './VideoThumbnail';
 import {formatDuration} from '../utils';

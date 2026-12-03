@@ -1,6 +1,6 @@
 import BrowserLogin from './BrowserLogin';
 import {useState} from 'react';
-import {LogIn,ShieldCheck} from '../icons';
+import {LogIn,ShieldCheck} from 'lucide-react';
 import {Service,socialRequest} from './client';
 export default function Connection({service,available,browserEnabled=false,onConnected}:{service:Service;available:boolean;browserEnabled?:boolean;onConnected:()=>void}){
  const [cookies,setCookies]=useState(''),[deviceId,setDeviceId]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');

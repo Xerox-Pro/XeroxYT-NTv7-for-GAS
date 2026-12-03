@@ -1,7 +1,7 @@
 import VideoThumbnail from "./VideoThumbnail";
 import React, { useState } from 'react';
 import { WatchHistoryItem, Video } from '../types';
-import { History, Trash2, Video as VideoIcon, Zap, Layers, Play } from '../icons';
+import { History, Trash2, Video as VideoIcon, Zap, Layers, Play } from 'lucide-react';
 import { formatNumberJP, formatDuration } from '../utils';
 import Avatar from './Avatar';
 

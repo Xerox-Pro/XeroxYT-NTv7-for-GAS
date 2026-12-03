@@ -1,6 +1,6 @@
 import React from 'react';
 import { SearchChannel } from '../types';
-import { User, CheckCircle2, ArrowRight } from '../icons';
+import { User, CheckCircle2, ArrowRight } from 'lucide-react';
 
 interface SearchChannelCardProps {
   channel: SearchChannel;

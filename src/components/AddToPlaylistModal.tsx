@@ -2,7 +2,7 @@ import {fetchJSON} from '../utils';
 import {useYouTubeLinked} from '../lib/youtubeConnection';
 import React, { useState } from 'react';
 import { UserPlaylist, Video } from '../types';
-import { X, Plus, Check, FolderPlus, Music } from '../icons';
+import { X, Plus, Check, FolderPlus, Music } from 'lucide-react';
 
 interface AddToPlaylistModalProps {
   video: Video;

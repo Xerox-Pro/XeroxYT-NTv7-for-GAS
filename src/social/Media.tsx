@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Play,ExternalLink,Volume2,VolumeX} from '../icons';
+import {Play,ExternalLink,Volume2,VolumeX} from 'lucide-react';
 import {parseSocialLink} from './services.mjs';
 import {Item,learn} from './client';
 export default function Media({item,active,preload=false}:{item:Item;active:boolean;preload?:boolean}){const container=useRef<HTMLDivElement>(null),[inView,setInView]=useState(false);const video=useRef<HTMLVideoElement>(null),frame=useRef<HTMLIFrameElement>(null),[started,setStarted]=useState(false),[muted,setMuted]=useState(true),[failed,setFailed]=useState(false);const tracked=useRef(0),completed=useRef(false),engaged=useRef(false);const mediaId=`${item.service}:${item.id}`;

@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {LogIn,RefreshCw} from '../icons';
+import {LogIn,RefreshCw} from 'lucide-react';
 import {Service,socialRequest} from './client';
 type Phase='credentials'|'code'|'pending';
 export default function BrowserLogin({service,enabled,onConnected}:{service:Service;enabled:boolean;onConnected:()=>void}){
