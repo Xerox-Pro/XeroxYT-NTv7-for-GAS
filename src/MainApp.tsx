@@ -1156,7 +1156,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
             >
               {view==='search'&&searchQuery&&<div className="mobile-search-filters no-scrollbar" aria-label="検索結果の絞り込み">{['すべて','ショート','未視聴','視聴済み','動画'].map(filter=><button type="button" key={filter} aria-pressed={filter==='ショート'?searchParams.get('type')==='shorts':filter==='動画'?searchParams.get('type')==='video':filter==='すべて'?(!searchParams.get('type')&&mobileSearchFilter==='すべて'):mobileSearchFilter===filter} onClick={()=>{if(filter==='ショート'||filter==='動画'||filter==='すべて'){const next=new URLSearchParams(searchParams);if(filter==='すべて')next.delete('type');else next.set('type',filter==='ショート'?'shorts':'video');navigate('/results?'+next);}else setMobileSearchFilter(filter);}}>{filter}</button>)}</div>}
               {view === 'home' && !displayPrefs.classicLayout && (
-                <GlassHome history={watchHistory} videos={videos} reduceMotion={displayPrefs.reduceMotion} onPlay={handleVideoSelect} />
+                <GlassHome loading={loading} history={watchHistory} videos={videos} reduceMotion={displayPrefs.reduceMotion} onPlay={handleVideoSelect} />
               )}
               {/* カテゴリーバー（ホーム ＆ 検索画面のみ） */}
               {view === 'home' && googleStatusReady && !userInfo && !displayPrefs.hideCategories && (
@@ -1273,7 +1273,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
           ) : view === 'license' ? (
             <LicensePage onBack={handleGoHome} />
           ) : loading ? (
-            <VideoSkeleton count={12} />
+            <VideoSkeleton count={view === 'home' ? 6 : 12} home={view !== 'home' ? undefined : !glassHome ? 'cards' : feedList ? 'list' : 'featured'} />
           ) : error && videos.length === 0 ? (
             <CompactError error={error} onRetry={() => view === 'search' ? fetchSearch(searchQuery) : selectedCategory === 'すべて' ? fetchRecommendations(1) : fetchHomeCategory(selectedCategory, 1)}/>
 

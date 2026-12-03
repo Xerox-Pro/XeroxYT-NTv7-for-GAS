@@ -382,3 +382,34 @@
   :root [data-layout="glass"] :is(.header-glass,.poster-glass)::after { display:none; }
   :root [data-layout="glass"] :is(.poster-glass,.shorts-side-actions) { background:#151b1e!important; color:white!important; }
 }
+
+.home-loading-poster { background: #242d38; }
+.home-loading-poster .cinema-caption { min-height: 74px; }
+.home-loading-copy { display:grid; gap:10px; flex:1; min-width:0; }
+.home-loading-shape { position:relative; display:block; overflow:hidden; background:var(--line,#e5e7eb); }
+.home-loading-poster .home-loading-shape { background:#ffffff29; }
+.home-loading-author { width:34%; height:10px; border-radius:5px; }
+.home-loading-title { width:88%; height:20px; border-radius:7px; }
+.home-loading-play { width:clamp(54px,16vw,110px); height:42px; border-radius:99px; }
+.home-loading-strip { display:flex; gap:7px; overflow:hidden; }
+.home-loading-strip span { flex:1 0 105px; height:42px; border-radius:9px; }
+[data-home-loading] [data-feed-list=true] > div { display:grid; grid-template-columns:minmax(105px,min(32%,210px)) minmax(0,1fr); align-items:center; gap:12px; }
+.home-loading-heading { width:140px; height:23px; margin:6px 0 16px; border-radius:7px; }
+:is(.home-loading-poster,.home-loading-shape)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  transform:translateX(-100%);
+  background:linear-gradient(105deg,transparent 25%,#ffffff4a 50%,transparent 75%);
+  animation:home-loading-sweep 1.85s ease-in-out infinite;
+}
+.home-loading-poster::before { background:linear-gradient(105deg,transparent 25%,#b3caff45 50%,transparent 75%); }
+html[data-theme=dark] .home-loading-shape::before {
+  background:linear-gradient(105deg,transparent 25%,#ffffff25 50%,transparent 75%);
+}
+@keyframes home-loading-sweep { to { transform:translateX(100%); } }
+:root[data-pref-reduce-motion=true] :is(.home-loading-poster,.home-loading-shape)::before { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+  :is(.home-loading-poster,.home-loading-shape)::before { animation:none; }
+}

@@ -19,12 +19,13 @@ interface Props {
   history: WatchHistoryItem[];
   videos: Video[];
   reduceMotion: boolean;
+  loading: boolean;
   onPlay: (id: string, video?: Video) => void;
 }
 
 const ROTATE_AFTER_MS = 10000;
 
-export default function GlassHome({history, videos, reduceMotion, onPlay}: Props) {
+export default function GlassHome({history, videos, reduceMotion, loading, onPlay}: Props) {
   const resume = useMemo(() => findResumeItems(history)[0], [history]);
   const picks = useMemo(() => {
     const candidates = videos.filter(video => video.videoId && !video.isShort &&
@@ -77,6 +78,20 @@ export default function GlassHome({history, videos, reduceMotion, onPlay}: Props
         {shortcuts.map(({to, label, Icon}) => <Link key={to} to={to} aria-label={label} title={label}><Icon size={18}/><span>{label}</span></Link>)}
       </nav>
     </header>
+    {loading && !pick && <div className="cinema-program" aria-hidden="true">
+      <div className="cinema-poster home-loading-poster">
+        <div className="cinema-caption">
+          <div className="home-loading-copy">
+            <span className="home-loading-shape home-loading-author"/>
+            <span className="home-loading-shape home-loading-title"/>
+          </div>
+          <span className="home-loading-shape home-loading-play"/>
+        </div>
+      </div>
+      <div className="home-loading-strip">
+        {Array.from({length:5}, (_, index) => <span key={index} className="home-loading-shape"/>)}
+      </div>
+    </div>}
     {pick && <div className="cinema-program"
       onPointerEnter={event => {if(event.pointerType === 'mouse') setPointerWithin(true);}}
       onPointerLeave={() => setPointerWithin(false)}
