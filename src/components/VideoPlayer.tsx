@@ -4,6 +4,7 @@ import {useDeviceProfile} from '../lib/deviceProfile';
 import {useYouTubeLinked} from '../lib/youtubeConnection';
 import PlaybackSettings from './PlaybackSettings';
 import {usePlayerPreferences,videoEffectsStyle} from '../lib/playerPreferences';
+import ThumbnailPreview from './ThumbnailPreview';
 import {readPlaybackPosition,savePlaybackPosition} from '../lib/playbackPosition.mjs';
 import {useSleepTimer,consumeEndTimer} from '../hooks/useSleepTimer';
 import PlaylistQueuePanel from './PlaylistQueuePanel';
@@ -24,7 +25,7 @@ import {
   ListMusic, Radio, Users, DollarSign, Sparkles, History, Smile, RotateCw, X, Bell,
   Captions, Play, Pause, RotateCcw, Volume2, VolumeX, Maximize2, Minimize2, Gauge, SkipForward, FastForward, Keyboard,
   AlertTriangle, PictureInPicture2
-} from 'lucide-react';
+} from '../icons';
 import Avatar from './Avatar';
 import LiveChat from './LiveChat';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
@@ -1335,10 +1336,10 @@ export default function VideoPlayer({
             {/* アクションボタン */}
             <div className="watch-actions flex items-center gap-2 overflow-x-auto no-scrollbar">
               <PlaybackSettings>{youtubeLinked&&<button className="playback-toggle" disabled={youtubeActionBusy} onClick={async()=>{if(await youtubeAction('watchLater'))setYoutubeActionError('YouTubeの「後で見る」に追加しました。');}}>YouTubeの「後で見る」に追加</button>}</PlaybackSettings>
-              <div className="flex items-center bg-gray-100 rounded-full p-0.5 border border-gray-200 shadow-2xs">
+              <div className="watch-rating flex items-center bg-gray-100 rounded-full p-0.5 border border-gray-200 shadow-2xs">
                 <motion.button
                   onClick={handleLike}
-                  aria-label="高く評価"
+                  aria-label="高く評価" aria-pressed={isLiked}
                   disabled={youtubeActionBusy}
                   whileTap={{ scale: 0.88 }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-l-full transition-colors duration-150 ${
@@ -1351,7 +1352,7 @@ export default function VideoPlayer({
                 <div className="w-[1px] h-4 bg-gray-300"></div>
                 <motion.button
                   onClick={handleDislike}
-                  aria-label="低く評価"
+                  aria-label="低く評価" aria-pressed={isDisliked}
                   disabled={youtubeActionBusy}
                   whileTap={{ scale: 0.88 }}
                   className={`px-3 py-1.5 text-xs rounded-r-full transition-colors duration-150 ${
@@ -1594,7 +1595,7 @@ export default function VideoPlayer({
       </div>
 
       {/* 関連動画 & ライブチャット サイドバー */}
-      <div className="w-full md:w-[320px] lg:w-[380px] xl:w-[400px] shrink-0 flex flex-col gap-3">
+      <div className="watch-companion w-full md:w-[320px] lg:w-[380px] xl:w-[400px] shrink-0 flex flex-col gap-3">
         {!isMini&&playlistQueue.length>0&&<PlaylistQueuePanel videos={playlistQueue} index={playlistQueueIndex} title={playlistTitle} open={playlistPanelOpen} shuffle={playlistShuffle} repeat={playlistRepeat} onToggle={()=>onPlaylistPanelToggle?.()} onSelect={index=>onQueueSelect?.(index)} onShuffle={()=>onPlaylistShuffle?.()} onRepeat={()=>onPlaylistRepeat?.()}/>}
 
         {hasChat && (
@@ -1602,7 +1603,7 @@ export default function VideoPlayer({
         )}
 
         {isRelatedOpen && (
-          <div className="flex flex-col gap-3">
+          <div className="watch-recommendations flex flex-col gap-3">
             {/* カテゴリフィルターチップ（ユーザー添付の画像スタイル） */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
               {[
@@ -1632,7 +1633,7 @@ export default function VideoPlayer({
             {blendedRecommendations.filter(v => !v.isShort).map((recVideo, idx) => (
               <div
                 key={`${recVideo.videoId}-${recVideo.playlistId || ''}-${idx}`}
-                className="flex gap-2.5 group cursor-pointer"
+                className="watch-related-card flex gap-2.5 group cursor-pointer"
                 onClick={() => onVideoSelect(recVideo.videoId || '', recVideo)}
               >
                 <div className="thumbnail-frame w-[160px] shrink-0 relative aspect-video rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
@@ -1641,6 +1642,7 @@ export default function VideoPlayer({
                     alt={recVideo.title}
                     className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
                   />
+                  {recVideo.videoId && !recVideo.playlistId && !recVideo.isLive && !recVideo.isLiveContent && !recVideo.isUpcoming && !isMini && <ThumbnailPreview id={recVideo.videoId}/>}
                   <div className="absolute bottom-1 right-1 bg-black/80 text-white text-[10px] px-1 rounded font-medium flex items-center gap-1">
                     {recVideo.type === 'mix' || recVideo.type === 'playlist' ? (
                       <ListMusic size={10} />

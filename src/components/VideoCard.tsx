@@ -1,10 +1,11 @@
+import ThumbnailPreview from "./ThumbnailPreview";
 import VideoThumbnail from "./VideoThumbnail";
 import { recordImpression } from '../lib/recommendationImpressions.mjs';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Video } from '../types';
 import { formatNumberJP, formatDuration } from '../utils';
-import { PlayCircle, ListMusic } from 'lucide-react';
+import { PlayCircle, ListMusic } from '../icons';
 import Avatar from './Avatar';
 
 interface VideoCardProps {
@@ -59,7 +60,7 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
       className="video-card group cursor-pointer flex flex-col select-none"
     >
       {/* 16:9 サムネイルカード */}
-      <div 
+      <button type="button" aria-label={video.title}
         onClick={onClick}
         className="thumbnail-frame relative aspect-video rounded-xl overflow-hidden bg-gray-100 border border-gray-200/80 shadow-2xs group-hover:shadow-md transition-shadow duration-300"
       >
@@ -72,6 +73,7 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
           </div>
         )}
         
+        {!isPlaylist && !video.isShort && !video.isLive && !video.isLiveContent && !video.isUpcoming && video.videoId && <ThumbnailPreview id={video.videoId}/>}
         {isPlaylist ? (
           <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             <ListMusic className="text-white w-10 h-10 mb-2" />
@@ -89,7 +91,7 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
             formatDuration(video.lengthSeconds)
           )}
         </div>
-      </div>
+      </button>
       
       {/* 情報エリア */}
       <div className="mt-3 flex items-start space-x-3">

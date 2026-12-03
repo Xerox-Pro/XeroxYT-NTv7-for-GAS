@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,MessageCircle,RefreshCw,Send,UserRound} from 'lucide-react';
+import {ArrowLeft,MessageCircle,RefreshCw,Send,UserRound} from '../icons';
 import {Service,socialRequest} from './client';
 type Thread={id:string;shortId?:string;type?:number;name:string;avatar?:string;lastMessage?:string};
 type Message={id:string;senderId:string;text:string;timestamp:number};

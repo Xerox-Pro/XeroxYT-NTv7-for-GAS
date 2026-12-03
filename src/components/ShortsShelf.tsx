@@ -10,7 +10,7 @@ import { loadShortsRanking } from '../lib/rankingClient.mjs';
 import { withShortsInterests } from '../lib/shortsInterests.mjs';
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, ChevronRight, Loader2 } from 'lucide-react';
+import { Zap, ChevronRight, Loader2 } from '../icons';
 import { Video } from '../types';
 import { excludeSeenShorts, mixShorts, createShortsSession, readSeenShorts, discoveryRequest, unseenRankingFirst, recordSeenShort } from '../lib/shortsFeed.mjs';
 import { fetchJSON, formatNumberJP } from '../utils';

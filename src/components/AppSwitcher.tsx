@@ -1,10 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation,useNavigate} from 'react-router-dom';
-import {ChevronDown,Check,X} from 'lucide-react';
+import {ChevronDown,Check,X} from '../icons';
 import {services,serviceForPath} from '../social/services.mjs';
-const logos={youtube:'/app-icons/youtube.png',instagram:'/app-icons/instagram.png',tiktok:'/app-icons/tiktok.png',anki:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fff2dc"/><rect x="15" y="10" width="35" height="44" rx="5" fill="white" stroke="#b98b8c" stroke-width="2"/><path d="M22 22h20M22 31h20M22 40h20" stroke="#bbb" stroke-width="3" stroke-linecap="round"/><path d="M22 22h12" stroke="#ec6686" stroke-width="7"/><path d="M31 31h11" stroke="#56bb86" stroke-width="7"/><path d="M12 48 35 13l7 5-23 35-9 5Z" fill="#db4768"/></svg>')};
-function ServiceIcon({service}:{service:string}){return service==='youtube'?<><img className="app-icon-light" src={logos.youtube} alt=""/><img className="app-icon-dark" src={'/app-icons/youtube-dark.png'} alt=""/></>:<img src={logos[service as keyof typeof logos]} alt=""/>;}
+import {serviceMarks} from '../icons/serviceMarks';
+
+function ServiceIcon({service}: {service: string}) {
+  return <img src={serviceMarks[service as keyof typeof serviceMarks]} alt=""/>;
+}
 const DOUBLE_TAP_MS=500;
 export default function AppSwitcher({compact=false}:{compact?:boolean}){
  const location=useLocation(),navigate=useNavigate(),active=serviceForPath(location.pathname);

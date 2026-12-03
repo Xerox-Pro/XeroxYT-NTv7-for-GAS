@@ -1,4 +1,4 @@
-import GlassHome from './components/GlassHome';
+import GlassHome, {GlassLens} from './components/GlassHome';
 import './glass-layout.css';
 import DisplaySettings from './components/DisplaySettings';
 import Announcements from './components/Announcements';
@@ -47,7 +47,7 @@ import DetectedSearchHeader from './components/DetectedSearchHeader';
 import SearchChannelCard from './components/SearchChannelCard';
 import { Video, ChannelSubscription, WatchHistoryItem, UserPlaylist, ShortVideo, UserInfo, SearchChannel } from './types';
 import { localAI } from './lib/intelligence';
-import { Loader2, AlertCircle, User, Home, Zap, PlaySquare, Folder } from 'lucide-react';
+import { Loader2, AlertCircle, User, Home, Zap, PlaySquare, Folder } from './icons';
 import { motion, AnimatePresence } from 'motion/react';
 import { fetchJSON, parseYouTubeUrl } from './utils';
 
@@ -59,6 +59,8 @@ declare global {
 
 export default function MainApp({socialContent}:{socialContent?:React.ReactNode}={}) {
   const isSocial=!!socialContent;
+  const refractiveBackdrop = /(?:Chrome|Chromium|Edg)\//.test(navigator.userAgent)
+    && typeof CSS !== 'undefined' && CSS.supports('backdrop-filter', 'url(#cinema-rim)');
   const inactiveRequests=useRef(new AbortController());
   const navigate = useNavigate();
   const deviceProfile = useDeviceProfile();
@@ -1072,7 +1074,9 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
     }).catch(error=>{if(generation===youtubeGeneration.current&&activeMixRef.current?.id===requestMix.id){setYoutubeActionError('ミックスリストの続きの取得に失敗しました。現在の再生は継続します。');setActiveMix(null);}}).finally(()=>{mixLoading.current=false;setMixBusy(false);});
   },[activeMix?.cursor,playlistQueueIndex,currentPlaylistQueue.length,mixBusy]);
   return (
-    <div data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+    <div data-view={view} data-lens={refractiveBackdrop ? 'on' : undefined}
+      style={{'--cinema-lens': 'url("#cinema-rim")'} as React.CSSProperties} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+      {!isSocial && !displayPrefs.classicLayout && <GlassLens/>}
       {youtubeActionError&&<div role="alert" className="youtube-action-toast">{youtubeActionError}<button onClick={()=>setYoutubeActionError('')}>閉じる</button></div>}
       {openingMix&&<div role="status" aria-live="polite" className="youtube-action-toast"><span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" aria-hidden="true"/><span>ミックスリストを読み込み中…<span className="block max-w-64 truncate text-white/70">{openingMix}</span></span></div>}
       <TopProgressBar isLoading={loading || loadingMore || !!openingMix} />
@@ -1088,7 +1092,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
         />
       </div>}
 
-      <div className="flex flex-1 relative items-start">
+      <div className="cinema-workspace flex flex-1 relative items-start">
         {/* サイドバー: Desktopではsticky、モバイルではfixed overlay */}
         {!isSocial&&<Sidebar
           isOpen={isSidebarOpen}
@@ -1164,7 +1168,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
           {view === 'home' && (
             <Link
               to="/anki"
-              className="group relative isolate mx-3 mb-4 grid grid-cols-[minmax(0,1fr)_112px] items-center gap-2 overflow-hidden rounded-3xl border border-rose-200 bg-gradient-to-br from-[#fff9f1] via-[#fff1f2] to-[#e9f8ee] p-4 text-[#302326] shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 dark:border-rose-900 dark:from-[#322225] dark:via-[#252124] dark:to-[#16332c] dark:text-[#fff7f5] sm:mx-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-5 sm:px-6"
+              className="cinema-study group relative isolate mx-3 mb-4 grid grid-cols-[minmax(0,1fr)_112px] items-center gap-2 overflow-hidden rounded-3xl border border-rose-200 bg-gradient-to-br from-[#fff9f1] via-[#fff1f2] to-[#e9f8ee] p-4 text-[#302326] shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 dark:border-rose-900 dark:from-[#322225] dark:via-[#252124] dark:to-[#16332c] dark:text-[#fff7f5] sm:mx-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-5 sm:px-6"
             >
               <div className="relative z-10 min-w-0">
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-medium tracking-wide">
@@ -1364,6 +1368,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               />}
 
               {view==='search'&&phoneLayout&&mobileSearchFilter!=='ショート'&&resultVideos.length===0&&searchChannels.length===0&&<p className="mobile-search-empty">この条件に一致する動画はありません。</p>}
+              {view === 'home' && !displayPrefs.classicLayout && resultVideos.length > 0 && <h2 className="cinema-feed-title">{selectedCategory === 'すべて' ? 'おすすめの動画' : selectedCategory}</h2>}
               {/* 動画リスト */}
               <div className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                 {resultVideos.map((video, idx) => (

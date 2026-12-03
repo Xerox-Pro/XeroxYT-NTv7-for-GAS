@@ -1,7 +1,7 @@
 import {learnedTerms} from '../lib/localRecommendations.mjs';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '../icons';
 import { fetchJSON } from '../utils';
 
 interface CategoryBarProps {
@@ -59,7 +59,7 @@ export default function CategoryBar({ onSelectCategory, selectedCategory = 'す�
   };
 
   return (
-    <div className="relative h-14 bg-white border-b border-gray-200 sticky top-14 z-30 select-none shadow-2xs">
+    <div className="cinema-genres relative h-14 bg-white border-b border-gray-200 sticky top-14 z-30 select-none shadow-2xs">
       {/* 左スクロールボタン */}
       {showLeftArrow && (
         <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-r from-white via-white/90 to-transparent pr-6 pl-2">

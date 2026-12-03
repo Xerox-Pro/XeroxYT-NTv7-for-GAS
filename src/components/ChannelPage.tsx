@@ -9,7 +9,7 @@ import { Channel, ChannelSubscription, Video, CommunityPost, ReleaseItem } from 
 import { 
   Loader2, Bell, AlertCircle, Play, Layers, ChevronRight, 
   Zap, Radio, Disc, MessageSquare, ThumbsUp, Check, Users, PlaySquare, Search
-} from 'lucide-react';
+} from '../icons';
 import VideoCard from './VideoCard';
 import Avatar from './Avatar';
 import { formatNumberJP, formatDuration, fetchJSON } from '../utils';

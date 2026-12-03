@@ -12,7 +12,7 @@ import { loadShortsRanking } from '../lib/rankingClient.mjs';
 import { withShortsInterests } from '../lib/shortsInterests.mjs';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, ThumbsUp, MessageCircle, AlignLeft, X, ArrowLeft, Search, Share2, MoreVertical, Captions, Volume2, VolumeX, ChevronsDown } from 'lucide-react';
+import { Loader2, ThumbsUp, MessageCircle, AlignLeft, X, ArrowLeft, Search, Share2, MoreVertical, Captions, Volume2, VolumeX, ChevronsDown } from '../icons';
 import type { ReactNode } from 'react';
 import Avatar from './Avatar';
 import { Video } from '../types';

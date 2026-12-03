@@ -2,7 +2,7 @@ import AppSwitcher from './AppSwitcher';
 import React,{useEffect,useState} from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Home, Zap, PlaySquare, Folder, History, ThumbsUp, Wrench, ShieldCheck, MessageCircle, Bell, Settings } from 'lucide-react';
+import { Home, Zap, PlaySquare, Folder, History, ThumbsUp, Wrench, ShieldCheck, MessageCircle, Bell, Settings } from '../icons';
 import { ChannelSubscription } from '../types';
 import Avatar from './Avatar';
 
@@ -86,7 +86,7 @@ export default function Sidebar({
         <Link
           to={link.path}
           onClick={() => handleClick(link.activeValue)}
-          title={link.label}
+          title={link.label} aria-current={isActive ? 'page' : undefined}
           className={`w-full flex items-center ${
             isOpen ? 'gap-4 px-3 py-2 rounded-xl' : 'flex-col justify-center py-2.5 px-1 rounded-lg gap-1'
           } transition-colors ${
@@ -122,7 +122,7 @@ export default function Sidebar({
       <div className="hidden md:block xl:hidden shrink-0 w-[72px]" />
 
       <aside
-        className={`bg-white text-gray-900 z-40 transition-transform duration-200 overflow-y-auto select-none no-scrollbar border-r border-gray-200 shrink-0 ${
+        data-expanded={isOpen} className={`cinema-rail bg-white text-gray-900 z-40 transition-transform duration-200 overflow-y-auto select-none no-scrollbar border-r border-gray-200 shrink-0 ${
           isOpen 
             ? 'w-56 p-2.5 fixed xl:sticky top-0 md:top-[56px] h-screen md:h-[calc(100vh-56px)] left-0 translate-x-0 shadow-2xl xl:shadow-none' 
             : 'w-[72px] p-1.5 fixed xl:sticky top-0 md:top-[56px] h-screen md:h-[calc(100vh-56px)] left-0 -translate-x-full md:translate-x-0'

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ExternalLink,Send} from 'lucide-react';
+import {ExternalLink,Send} from '../icons';
 import {Item,Service,socialRequest} from './client';
 export function Comments({service,item,enabled,canSend=true}:{service:Service;item:Item;enabled:boolean;canSend?:boolean}){
  const [comments,setComments]=useState<{id:string;text:string;author:string}[]>([]),[cursor,setCursor]=useState(''),[text,setText]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false);const lock=useRef(false),controller=useRef<AbortController|null>(null);

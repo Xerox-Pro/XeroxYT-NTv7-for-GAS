@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,Search,Play,Shuffle,Share2,MoreVertical,MoveUp,MoveDown,Trash2,Pencil,Check} from 'lucide-react';
+import {ArrowLeft,Search,Play,Shuffle,Share2,MoreVertical,MoveUp,MoveDown,Trash2,Pencil,Check} from '../icons';
 import type {UserPlaylist,Video} from '../types';
 import {useDeviceProfile} from '../lib/deviceProfile';
 import VideoThumbnail from './VideoThumbnail';

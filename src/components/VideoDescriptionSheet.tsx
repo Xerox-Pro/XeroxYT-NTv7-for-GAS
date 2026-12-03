@@ -1,6 +1,6 @@
 import RichText from './RichText';
 import { useEffect, useRef, type ReactNode } from "react";
-import { X, ThumbsUp, CalendarDays, Eye } from "lucide-react";
+import { X, ThumbsUp, CalendarDays, Eye } from "../icons";
 import Avatar from "./Avatar";
 import { Video } from "../types";
 import { formatNumberJP } from "../utils";

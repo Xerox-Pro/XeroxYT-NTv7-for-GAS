@@ -1,7 +1,7 @@
 import RichText from './RichText';
 import CompactError from './CompactError';
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, ThumbsUp, X } from 'lucide-react';
+import { Loader2, ThumbsUp, X } from '../icons';
 import { Comment } from '../types';
 import { fetchJSON } from '../utils';
 import Avatar from './Avatar';

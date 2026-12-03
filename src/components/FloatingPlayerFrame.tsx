@@ -1,6 +1,6 @@
 import {readPlayerPreferences,usePlayerPreferences} from '../lib/playerPreferences';
 import {useEffect,useRef,useState,type ReactNode,type PointerEvent,type KeyboardEvent} from 'react';
-import {Pause,Play,X,Maximize2,PictureInPicture2} from 'lucide-react';
+import {Pause,Play,X,Maximize2,PictureInPicture2} from '../icons';
 type Box={x:number;y:number;width:number;height:number};
 type Point={x:number;y:number};
 const key='xerox_mini_player_layout_v3';
