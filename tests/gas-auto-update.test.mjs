@@ -22,8 +22,9 @@ test('auto update stages assets, starts the new bundle without reloading, and re
  w.__XEROX_GAS_DOWNLOAD_BUSY__=true;interval();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(checks,0);
  w.__XEROX_GAS_DOWNLOAD_BUSY__=false;
  const player=w.document.createElement('section');
- for(const mode of ['video','shorts','mini']){
+ for(const mode of ['video','shorts','mini','home']){
   player.dataset.view=mode;
+  player.dataset.feedPagination=String(mode==='home');
   player.className=mode==='mini'?'persistent-mini-player':'';
   w.document.body.appendChild(player);
   interval();await new Promise(resolve=>setTimeout(resolve,0));
