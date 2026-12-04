@@ -126,7 +126,7 @@ try{
    assert.equal(visibleLinks().length,4);
    key('ArrowLeft');
    await until(()=>visibleLinks().map(link=>link.hash).join()===initialLinks.join());
-   orbit.setPointerCapture=()=>{};
+   navigation.setPointerCapture=()=>{};
    const pointer=(type,x,y)=>orbit.dispatchEvent(new w.PointerEvent(type,{pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y,bubbles:true}));
    const originalAngle=subscriptions.parentElement.style.getPropertyValue('--angle');
    pointer('pointerdown',140,20);
@@ -135,10 +135,14 @@ try{
    const draggedAngle=subscriptions.parentElement.style.getPropertyValue('--angle');
    assert.ok(parseFloat(draggedAngle)>parseFloat(originalAngle));
    assert.ok(parseFloat(draggedAngle)-parseFloat(originalAngle)<30);
-   pointer('pointerup',140,50);
+   pointer('pointermove',110,50);
+   await until(()=>subscriptions.parentElement.style.getPropertyValue('--angle')===originalAngle);
+   pointer('pointerup',110,50);
    await until(()=>!orbit.hasAttribute('data-dragging'));
-   assert.equal(subscriptions.parentElement.style.getPropertyValue('--angle'),draggedAngle);
+   assert.equal(subscriptions.parentElement.style.getPropertyValue('--angle'),originalAngle);
    navigation.dispatchEvent(new w.WheelEvent('wheel',{deltaY:30,bubbles:true}));
+   await until(()=>subscriptions.parentElement.style.getPropertyValue('--angle')!==originalAngle);
+   navigation.dispatchEvent(new w.WheelEvent('wheel',{deltaY:-30,bubbles:true}));
    await until(()=>Math.abs(parseFloat(subscriptions.parentElement.style.getPropertyValue('--angle'))-parseFloat(originalAngle))<.01);
    subscriptions.click();
    await until(()=>w.location.hash==='#/feed/subscriptions' && !navigation.open &&

@@ -27,9 +27,7 @@ type Drag = {
   id: number;
   x: number;
   y: number;
-  axis?: "x" | "y";
   rotation: number;
-  startRotation: number;
   active: boolean;
 };
 const pageLinks = [...primary, ...secondary];
@@ -46,6 +44,7 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
   const [dragging, setDragging] = useState(false);
   const drag = useRef<Drag | null>(null);
   const frame = useRef(0);
+  const suppressClick = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const links = showSystemSettings ? [...pageLinks, system] : pageLinks;
   const count = links.length;
@@ -101,11 +100,13 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
     if (!current.active) {
       if (Math.hypot(dx, dy) < 6) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      current.axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
+      suppressClick.current = true;
       current.active = true;
       setDragging(true);
     }
-    current.rotation = current.startRotation - (current.axis === 'y' ? dy : dx) / pixelsPerItem;
+    current.x = event.clientX;
+    current.y = event.clientY;
+    current.rotation -= (Math.abs(dy) >= Math.abs(dx) ? dy : dx) / pixelsPerItem;
     if (!frame.current) {
       frame.current = requestAnimationFrame(() => {
         frame.current = 0;
@@ -125,6 +126,25 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
   }
 
   return <dialog id={navigationDialogId} ref={dialogRef} className="radial-navigation" aria-label="ページメニュー"
+      onPointerDown={event => {
+        if (event.isPrimary) suppressClick.current = false;
+        if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
+        drag.current = {
+          id:event.pointerId, x:event.clientX, y:event.clientY,
+          rotation, active:false,
+        };
+      }}
+      onPointerMove={moveDrag}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onLostPointerCapture={finishDrag}
+      onPointerLeave={event => { if (!drag.current?.active) finishDrag(event); }}
+    onClickCapture={event => {
+      if (!suppressClick.current || event.detail === 0) return;
+      suppressClick.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }}
     onWheel={event => {
       if (event.ctrlKey || drag.current?.active) return;
       const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
@@ -141,18 +161,7 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
         closeButton.current?.focus();
         rotate(direction);
       }}
-      onPointerDown={event => {
-        if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
-        drag.current = {
-          id:event.pointerId, x:event.clientX, y:event.clientY,
-          rotation, startRotation:rotation, active:false,
-        };
-      }}
-      onPointerMove={moveDrag}
-      onPointerUp={finishDrag}
-      onPointerCancel={finishDrag}
-      onLostPointerCapture={finishDrag}
-      onPointerLeave={event => { if (!drag.current?.active) finishDrag(event); }}>
+      >
       <button ref={closeButton} autoFocus type="button" className="radial-navigation-close" onClick={onClose} aria-label="ページメニューを閉じる">
         <X size={23} aria-hidden="true" />
       </button>
