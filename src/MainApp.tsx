@@ -1,3 +1,4 @@
+import HomeCardGroups from './components/HomeCardGroups';
 import {useFeedEntrance} from './hooks/useFeedEntrance';
 import GlassHome from './components/GlassHome';
 import GlassFilters, {supportsGlassRefraction} from './components/GlassFilters';
@@ -1321,7 +1322,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                 </div></div>}
               {/* 動画リスト */}
               <div data-home-cards={view === 'home' && (!glassHome || !feedList) || undefined} data-feed-list={glassHome && feedList} className="mobile-video-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-                {feedCards.map(({video, size}, idx) => (
+                <HomeCardGroups sizes={feedCards.map(card => card.size)} cards={feedCards.map(({video, size}, idx) => (
                   <React.Fragment key={`${video.videoId}-${idx}`}><div className="relative group" data-feed-entry data-card-size={size}>
                     <VideoCard
                       video={video}
@@ -1346,7 +1347,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
                   {!displayPrefs.hideShorts && view==='home' && (idx+1)%12===0 && homeShorts.category===selectedCategory && homeShorts.videos.length>Math.floor((idx+1)/12)*8 && <div className="col-span-full"><ShortsShelf context={{source:'home',q:selectedCategory==='すべて'?undefined:selectedCategory}} providedVideos={homeShorts.videos} offset={Math.floor((idx+1)/12)*8} onSelect={handleShortSelect}/></div>}
                   </React.Fragment>
 
-                ))}
+                ))} />
               </div>
 
               {/* 検索結果が動画もチャンネルもない場合 */}

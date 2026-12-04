@@ -95,7 +95,7 @@ try{
   releaseRecommendations();
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
   assert.equal(w.document.querySelector('.home-loading-poster, [data-home-loading]'),null);
-  const sizes=[...w.document.querySelectorAll('[data-home-cards] > [data-feed-entry]')].map(card=>card.dataset.cardSize);
+  const sizes=[...w.document.querySelectorAll('[data-home-cards] [data-card-size]')].map(card=>card.dataset.cardSize);
   assert.deepEqual(sizes.slice(0,6),['large','small','small','normal','normal','normal']);
   assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
   assert.ok(!w.document.body.textContent.includes('デジタル暗記ペン'));

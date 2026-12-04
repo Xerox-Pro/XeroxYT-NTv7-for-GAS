@@ -232,17 +232,30 @@
   align-items:start;
 }
 [data-view="home"] [data-home-cards]>[data-feed-entry] { min-width:0; }
+[data-home-cards] .home-feature-group { display:contents; }
 @container video-grid (min-width:660px) {
-  [data-view="home"] .mobile-video-grid[data-home-cards] { grid-template-columns:repeat(12,minmax(0,1fr)); }
-  [data-view="home"] [data-home-cards]>[data-feed-entry] { grid-column:span 4; }
-  [data-view="home"] [data-home-cards]>[data-card-size=large] { grid-column:span 6; }
-  [data-view="home"] [data-home-cards]>[data-card-size=small] { grid-column:span 3; }
-  [data-view="home"] [data-home-cards]>[data-card-size=large] h3 { font-size:clamp(17px,1.7vw,23px); }
+  [data-view="home"] .mobile-video-grid[data-home-cards] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  :root:not([data-pref-thumbnail-size=large]) [data-home-cards] .home-feature-group {
+    display:grid;
+    grid-column:1 / -1;
+    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    gap:12px 24px;
+    align-items:start;
+  }
+  :root:not([data-pref-thumbnail-size=large]) [data-home-cards] [data-feature-side=right] {
+    grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  }
+  [data-home-cards] .home-feature-group > [data-feed-entry] { min-width:0; }
+  [data-home-cards] .home-feature-group > [data-card-size=large] { grid-area:1 / 1 / span 2; }
+  [data-home-cards] [data-feature-side=right] > [data-card-size=large] { grid-column:2; }
+  [data-home-cards] .home-feature-group > [data-card-size=small] { grid-column:2; align-self:center; }
+  [data-home-cards] [data-feature-side=right] > [data-card-size=small] { grid-column:1; }
 }
 @container video-grid (max-width:520px) {
   [data-view="home"] [data-home-cards] { column-gap:10px; row-gap:21px; }
 }
-:root[data-pref-thumbnail-size=large] [data-view="home"] [data-home-cards]>[data-feed-entry] { grid-column:1 / -1; }
+:root[data-pref-thumbnail-size=large] [data-view="home"] [data-home-cards] [data-card-size][data-feed-entry] { grid-area:auto / 1 / auto / -1; }
 
 /* Keep the duration, dock and menu reachable when surfaces meet. */
 :root [data-layout="glass"] .cinema-rail { overflow-x:hidden; }
