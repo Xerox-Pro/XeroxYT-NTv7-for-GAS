@@ -1,3 +1,4 @@
+import CommentReplies from './CommentReplies';
 import RichText from './RichText';
 import CompactError from './CompactError';
 import { useEffect, useRef, useState } from 'react';
@@ -32,7 +33,7 @@ export default function ShortsComments({ videoId, onClose, onSelectChannel, inli
     if (page === 1) setComments([]);
     fetchJSON(`/api/video/${videoId}/comments?limit=20&sort=${sort}&page=${page}`).then(data => {
       if (cancelled) return;
-      const items: Comment[] = Array.isArray(data) ? data : data.comments || [];
+      const items: Comment[] = (Array.isArray(data) ? data : data.comments || []).map((comment: Comment) => ({...comment, sourcePage:page}));
       if (data.isPlayerOnly) setError('本日の動画情報の取得上限に達したため、コメントを取得できません。');
       setComments(old => page === 1 ? items : [...new Map([...old, ...items].map(c => [c.id, c])).values()]);
       setHasMore(Boolean(data.hasMore) && items.length > 0);
@@ -66,13 +67,14 @@ export default function ShortsComments({ videoId, onClose, onSelectChannel, inli
       <select id="shorts-comment-sort" value={sort} onChange={e => { setSort(e.target.value); setPage(1); }} className="bg-gray-100 rounded-lg p-2"><option value="top">評価順</option><option value="newest">新しい順</option></select>
     </div>
     <div ref={scrollRoot} className="overflow-y-auto overscroll-contain p-4 space-y-5 flex-1">
-      {comments.map(comment => <article key={comment.id} className="flex items-start gap-3">
+      {comments.map(comment => <article key={videoId + sort + comment.id} className="flex items-start gap-3">
         <button onClick={() => { onClose?.(); onSelectChannel(comment.authorId || comment.author); }} aria-label={`${comment.author}のチャンネル`}>
           <Avatar src={comment.authorAvatar} name={comment.author} className="w-8 h-8 text-xs" />
         </button>
         <div className="min-w-0 flex-1"><p className="text-xs"><button type="button" className="font-semibold hover:underline" onClick={()=>{onClose?.();onSelectChannel(comment.authorId || comment.author);}}>{comment.author}</button><span className="text-gray-500 ml-2">{comment.publishedTime}</span></p>
           <p className="text-sm whitespace-pre-wrap break-words mt-1"><RichText text={comment.text} onSelectChannel={onSelectChannel}/></p>
           <p className="flex items-center gap-2 mt-2 text-xs text-gray-500"><ThumbsUp size={13} />{comment.likeCount}</p>
+          <CommentReplies comment={comment} videoId={videoId} sort={sort} page={comment.sourcePage ?? 1} onSelectChannel={id=>{onClose?.();onSelectChannel(id);}}/>
         </div>
       </article>)}
       {!loading && !error && !comments.length && <p className="text-sm text-gray-500">表示できるコメントがありません。コメントが無効の場合もあります。</p>}

@@ -77,6 +77,8 @@ export interface ShortVideo {
 }
 
 export interface Comment {
+  hasReplies?: boolean;
+  sourcePage?: number;
   id: string;
   author: string;
   authorId?: string;
