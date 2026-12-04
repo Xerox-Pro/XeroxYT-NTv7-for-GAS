@@ -1,3 +1,4 @@
+import CommentReplies from './CommentReplies';
 import CompactError from './CompactError';
 import VideoDownload from './VideoDownload';
 import {useDeviceProfile} from '../lib/deviceProfile';
@@ -35,11 +36,13 @@ import { loadPlayerApi } from '../lib/youtubePlayer';
 import ShortsShelf from './ShortsShelf';
 
 interface CommentItemProps {
+  videoId: string;
+  sort: string;
   comment: Comment;
   onSelectChannel: (channelIdOrName: string) => void;
 }
 
-const CommentItem: React.FC<CommentItemProps> = ({ comment, onSelectChannel }) => {
+const CommentItem: React.FC<CommentItemProps> = ({ comment, onSelectChannel, videoId, sort }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   // 3行以上または長いテキストの判定
@@ -93,8 +96,8 @@ const CommentItem: React.FC<CommentItemProps> = ({ comment, onSelectChannel }) =
           <button className="hover:text-gray-900">
             <ThumbsDown size={14} />
           </button>
-          <button className="hover:text-gray-900 font-semibold">返信</button>
         </div>
+        <CommentReplies comment={comment} videoId={videoId} sort={sort} page={comment.sourcePage ?? 1} onSelectChannel={onSelectChannel}/>
       </div>
     </div>
   );
@@ -982,7 +985,7 @@ export default function VideoPlayer({
       const res=await fetchJSON(`/api/video/${videoId}/comments?limit=20&sort=${commentSort}&page=${nextPage}`,{signal:request.controller.signal});
       if(request.controller.signal.aborted||request.context!==commentContext.current)return;
       const items:Comment[]=Array.isArray(res)?res:res.comments||[];
-      setComments(previous=>{const seen=new Set(previous.map(c=>c.id));return [...previous,...items.filter(c=>!seen.has(c.id)&&(seen.add(c.id),true))];});
+      setComments(previous=>{const seen=new Set(previous.map(c=>c.id));return [...previous,...items.map(c=>({...c,sourcePage:nextPage})).filter(c=>!seen.has(c.id)&&(seen.add(c.id),true))];});
       setCommentPage(nextPage);setHasMoreComments(res.hasMore!==undefined?res.hasMore:items.length>0);
     }catch{if(!request.controller.signal.aborted&&request.context===commentContext.current)setCommentsError('続きのコメントを取得できませんでした。');}
     finally{if(commentPageRequest.current===request){commentPageRequest.current=null;setLoadingMoreComments(false);}}
@@ -1581,7 +1584,9 @@ export default function VideoPlayer({
               <div className="flex flex-col gap-5">
                 {comments.map((comment) => (
                   <CommentItem
-                    key={comment.id}
+                    key={commentSort + comment.id}
+                    videoId={videoId}
+                    sort={commentSort}
                     comment={comment}
                     onSelectChannel={onSelectChannel}
                   />

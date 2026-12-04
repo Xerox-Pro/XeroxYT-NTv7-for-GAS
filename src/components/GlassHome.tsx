@@ -32,7 +32,7 @@ export default function GlassHome({history, videos, reduceMotion, loading, onPla
       !video.isLive && !video.isLiveContent && !video.isUpcoming && !video.playlistId &&
       (!video.type || video.type === 'video'));
     const seen = history.map(item => item.videoId);
-    return rankCandidates(candidates.slice(0, 30), {seen, seed:'home'}).slice(0, 5);
+    return rankCandidates(candidates.slice(0, 30), {seen, seed:'home', limit:5});
   }, [history, videos]);
   const [selection, setSelection] = useState('');
   const [paused, setPaused] = useState(false);

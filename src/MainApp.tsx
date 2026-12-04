@@ -1048,12 +1048,17 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
     const cards = videos.filter(video => !video.isShort)
       .map(video => ({video, size: 'normal'}));
     const seen = watchHistory.map(item => item.videoId);
+    const [mostLikely] = rankCandidates(cards.map(card => card.video)
+      .filter(video => !video.playlistId && (!video.type || video.type === 'video')),
+      {seen, seed:'home-feed', recordDebug:false, limit:1});
+    const mostLikelyIndex = cards.findIndex(card => card.video === mostLikely);
+    if (mostLikelyIndex > 0) cards.unshift(...cards.splice(mostLikelyIndex, 1));
     let bigOnLeft = true;
     for (let index = 0; index + 2 < cards.length; index += 6) {
       const row = cards.slice(index, index + 3);
       const candidates = row.map(card => card.video)
         .filter(video => !video.playlistId && (!video.type || video.type === 'video'));
-      const [pick] = rankCandidates(candidates, {seen, seed:'home-feed', recordDebug:false});
+      const [pick] = index === 0 && mostLikely ? [mostLikely] : rankCandidates(candidates, {seen, seed:'home-feed', recordDebug:false, limit:1});
       if (!pick) continue;
 
       const feature = {video:pick, size:'large'};

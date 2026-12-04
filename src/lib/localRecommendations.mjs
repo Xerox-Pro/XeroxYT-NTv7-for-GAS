@@ -48,7 +48,7 @@ export function topicScores(short=false) {
 export function learnedTerms(short=false,limit=5) {
   return [...topicScores(short)].filter(([term,score])=>score>0.3&&!stop.has(term.replace(/^#/,''))).sort((a,b)=>b[1]-a[1]).slice(0,limit).map(([term])=>term);
 }
-export function rankCandidates(videos,{short=false,seed='local',seen=[],recordDebug=true}={}) {
+export function rankCandidates(videos,{short=false,seed='local',seen=[],recordDebug=true,limit=Infinity}={}) {
   const scores=topicScores(short);
   const model=readLocalModel(); const channels=new Map();
   for(const [lane,factor] of short?[[model.normal,0.65],[model.short,1]]:[[model.normal,1]]) for(const row of Object.values(lane)) { if(row.channel) channels.set(row.channel,(channels.get(row.channel)||0)+row.score*decay(row)*factor); }
@@ -57,7 +57,7 @@ export function rankCandidates(videos,{short=false,seed='local',seen=[],recordDe
   const score=v=>features(v).reduce((sum,t)=>sum+Math.tanh((scores.get(t)||0)/4),0)/Math.sqrt(Math.max(1,features(v).length))+Math.tanh((channels.get(String(v.authorId||v.author||''))||0)/6)*0.3+noise(v.videoId)*0.35;
   const pool=unique.map(v=>({v,s:score(v)})).sort((a,b)=>Number(seenSet.has(a.v.videoId))-Number(seenSet.has(b.v.videoId))||b.s-a.s);
   const result=[];let last='';
-  while(pool.length){
+  while(pool.length && result.length<limit){
     const unshown=pool.some(x=>!seenSet.has(x.v.videoId));
     const eligible=pool.filter(x=>!unshown||!seenSet.has(x.v.videoId));
     const diverse=eligible.filter(x=>!last||String(x.v.authorId||x.v.author||x.v.videoId)!==last);
