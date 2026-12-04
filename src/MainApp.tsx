@@ -102,7 +102,9 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const [youtubeLiked,setYoutubeLiked]=useState<Video[]>([]);
   const [youtubeActionError,setYoutubeActionError]=useState('');
   useEffect(()=>{const show=(event:Event)=>setYoutubeActionError(String((event as CustomEvent).detail||''));window.addEventListener('xerox-youtube-action-error',show);return()=>window.removeEventListener('xerox-youtube-action-error',show);},[]);
-  const personalHomeCursor=useRef('');
+  const personalHomeCursor=useRef<string | null>('');
+  const publicHomePage=useRef<number | null>(1);
+  const homeQuery=useRef('');
   const [activeMix,setActiveMix]=useState<{id:string;cursor:string;linked:boolean}|null>(null);
   const mixLoading=useRef(false);
   const activeMixRef=useRef(activeMix);activeMixRef.current=activeMix;
@@ -659,37 +661,51 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
     setError('');
 
     try {
-      const keywords = [...learnedTerms(false, 5), getHistoryKeywords()].filter(Boolean).join(' ');
-      const historyIds = watchHistory.slice(0, 20).map(h => h.videoId).join(',');
-      const userHashtags = JSON.stringify(localAI.getHashtagsMap());
-      let data:Video[] = [];
-
-      // Every home visit starts a fresh provider request.
-      const queryParams = new URLSearchParams({
-        keywords,
-        historyIds,
-        userHashtags,
-        page: pageNum.toString(),
-        refreshNonce: homeSeed.current,
-      });
-      if(pageNum===1)personalHomeCursor.current='';
-      let result:any;
-      if(userInfo)result=await fetchJSON('/api/user/feed/home?continuation='+encodeURIComponent(personalHomeCursor.current),{signal:inactiveRequests.current.signal}).catch(()=>fetchJSON(`/api/recommendations?${queryParams.toString()}`,{signal:inactiveRequests.current.signal}).catch(error=>{if(pageNum!==1)throw error;return [];}));
-      else if(sharedRecommendations){
-        const [shared,inferred]=await Promise.allSettled([fetchJSON('/api/user/feed/home?continuation='+encodeURIComponent(personalHomeCursor.current),{signal:inactiveRequests.current.signal}),fetchJSON(`/api/recommendations?${queryParams.toString()}`,{signal:inactiveRequests.current.signal})]);
-        result=shared.status==='fulfilled'?shared.value:{videos:[],hasMore:false};
-        const inference=inferred.status==='fulfilled'?inferred.value:[];data=Array.isArray(inference)?inference:Array.isArray(inference?.videos)?inference.videos:[];
-      }else result=await fetchJSON(`/api/recommendations?${queryParams.toString()}`,{signal:inactiveRequests.current.signal}).catch(error=>{if(pageNum!==1)throw error;return [];});
-      if (currentReqId !== recommendationRequestIdRef.current) return;
-      if(userInfo||sharedRecommendations){personalHomeCursor.current=result?.continuation||'';setHasMore(!!result?.hasMore);}
-
-      let publicData: Video[] = [];
-      if (Array.isArray(result)) {
-        publicData = result;
-      } else if (result && Array.isArray(result.videos)) {
-        publicData = result.videos;
+      if (!append) {
+        personalHomeCursor.current = '';
+        publicHomePage.current = 1;
+        homeQuery.current = new URLSearchParams({
+          keywords: [...learnedTerms(false, 5), getHistoryKeywords()].filter(Boolean).join(' '),
+          historyIds: watchHistory.slice(0, 20).map(item => item.videoId).join(','),
+          userHashtags: JSON.stringify(localAI.getHashtagsMap()),
+          refreshNonce: homeSeed.current,
+        }).toString();
       }
-      
+      const signal = inactiveRequests.current.signal;
+      const cursor = personalHomeCursor.current;
+      const publicPage = publicHomePage.current;
+      const personal = Boolean(userInfo || sharedRecommendations);
+      const personalRequest = personal && cursor !== null
+        ? fetchJSON('/api/user/feed/home?continuation=' + encodeURIComponent(cursor), {signal})
+        : Promise.resolve(null);
+      const loadPublic = () => publicPage === null ? Promise.resolve(null)
+        : fetchJSON(`/api/recommendations?${homeQuery.current}&page=${publicPage}`, {signal});
+      const [linked, publicFeed] = await Promise.allSettled([
+        personalRequest,
+        !userInfo || sharedRecommendations
+          ? loadPublic()
+          : personalRequest.then(result => result?.videos?.length ? null : loadPublic(), loadPublic),
+      ]);
+      if (currentReqId !== recommendationRequestIdRef.current) return;
+      if (append && linked.status === 'rejected' && (publicFeed.status === 'rejected' || publicFeed.value === null)) throw linked.reason;
+      if (append && publicFeed.status === 'rejected' && (linked.status === 'rejected' || linked.value === null)) throw publicFeed.reason;
+
+      const privateResult = linked.status === 'fulfilled' ? linked.value : null;
+      const publicResult = publicFeed.status === 'fulfilled' ? publicFeed.value : null;
+      const getVideos = (value: any): Video[] => Array.isArray(value) ? value : Array.isArray(value?.videos) ? value.videos : [];
+      const data = getVideos(privateResult);
+      let publicData = getVideos(publicResult);
+      const result = publicResult ?? privateResult;
+      if (personal && privateResult) {
+        const next = privateResult.continuation;
+        personalHomeCursor.current = privateResult.hasMore && typeof next === 'string' && next && next !== cursor ? next : null;
+      } else if (userInfo && publicResult) {
+        personalHomeCursor.current = null;
+      }
+      if (publicResult && publicPage !== null) {
+        publicHomePage.current = (publicResult.hasMore ?? (publicData.length > 0)) ? publicPage + 1 : null;
+      }
+
       // AIの分析結果を保存
       if (result && result.aiKeywords && result.aiKeywords.length > 0) {
         setAiInterests(result.aiKeywords);
@@ -734,7 +750,9 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       } else {
         setVideos(finalData);
       }
-      setHasMore(userInfo||sharedRecommendations?!!result.hasMore||data.length>0:finalData.length>0);
+      const hasPersonal = personal && personalHomeCursor.current !== null;
+      const hasPublic = publicHomePage.current !== null && (!userInfo || sharedRecommendations || !hasPersonal);
+      setHasMore((hasPersonal || hasPublic) && (append || finalData.length > 0));
       setPage(pageNum);
     } catch (err: any) {
       if (currentReqId !== recommendationRequestIdRef.current) return;
@@ -1098,7 +1116,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               setNavigationOpen(true);
             }}><Menu size={22} aria-hidden="true" /></button>;
   return (
-    <div ref={appRoot} data-view={view} data-refraction={!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction || undefined} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+    <div ref={appRoot} data-view={view} data-feed-pagination={(view === "home" || view === "search") && (loadingMore || page > 1 || !!moreError) || undefined} data-refraction={!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction || undefined} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
       {!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction && <GlassFilters/>}
       {youtubeActionError&&<div role="alert" className="youtube-action-toast">{youtubeActionError}<button onClick={()=>setYoutubeActionError('')}>閉じる</button></div>}
       {openingMix&&<div role="status" aria-live="polite" className="youtube-action-toast"><span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" aria-hidden="true"/><span>ミックスリストを読み込み中…<span className="block max-w-64 truncate text-white/70">{openingMix}</span></span></div>}
