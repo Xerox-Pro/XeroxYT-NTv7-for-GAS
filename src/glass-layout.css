@@ -432,8 +432,8 @@ html[data-theme=dark] .home-loading-shape::before {
   background:color-mix(in srgb, var(--surface-panel) 94%, transparent)!important;
   border:1px solid var(--border-subtle);
   box-shadow:0 4px 16px #0002;
-  -webkit-backdrop-filter:blur(12px);
-  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
 }
 .cinema-caption > .poster-glass { display:none; }
 .cinema-credit { text-shadow:none; }
