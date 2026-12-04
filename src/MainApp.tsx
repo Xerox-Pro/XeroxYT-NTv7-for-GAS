@@ -71,7 +71,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const [view, setView] = useState<'home' | 'search' | 'video' | 'shorts' | 'channel' | 'subscriptions' | 'library' | 'history' | 'debug' | 'system' | 'messages' | 'license' | 'settings' | 'announcements'>('home');
   const displayPrefs=useDisplayPreferences();
   const appRoot = useRef<HTMLDivElement>(null);
-  useFeedEntrance(appRoot, !isSocial && !displayPrefs.classicLayout && !displayPrefs.reduceMotion);
+  useFeedEntrance(appRoot, !isSocial && !displayPrefs.reduceMotion);
   const [feedList, setFeedList] = useState(() => {
     try { return localStorage.getItem('xerox_home_feed_view') === 'list'; } catch { return false; }
   });
@@ -1059,7 +1059,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const hasSearchFilters=searchFilterParams(searchParams).size>0;
   const resultVideos = videos.filter(video => {if(video.isShort && !(view==='search'&&searchParams.get('type')==='shorts'))return false;if(view!=='search'||!phoneLayout)return true;if(mobileSearchFilter==='ショート')return false;const watched=watchHistory.some(item=>item.videoId===video.videoId);return mobileSearchFilter==='未視聴'?!watched:mobileSearchFilter==='視聴済み'?watched:true;});
 
-  const glassHome = view === 'home' && !displayPrefs.classicLayout;
+  const glassHome = view === 'home';
   const homeCardLayout = useMemo(() => {
     if (!glassHome || feedList) return undefined;
 
@@ -1116,14 +1116,14 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               setNavigationOpen(true);
             }}><Menu size={22} aria-hidden="true" /></button>;
   return (
-    <div ref={appRoot} data-view={view} data-feed-pagination={(view === "home" || view === "search") && (loadingMore || page > 1 || !!moreError) || undefined} data-refraction={!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction || undefined} data-layout={isSocial || displayPrefs.classicLayout ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
-      {!isSocial && !displayPrefs.classicLayout && supportsGlassRefraction && <GlassFilters/>}
+    <div ref={appRoot} data-view={view} data-feed-pagination={(view === "home" || view === "search") && (loadingMore || page > 1 || !!moreError) || undefined} data-refraction={!isSocial && supportsGlassRefraction || undefined} data-layout={isSocial ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
+      {!isSocial && supportsGlassRefraction && <GlassFilters/>}
       {youtubeActionError&&<div role="alert" className="youtube-action-toast">{youtubeActionError}<button onClick={()=>setYoutubeActionError('')}>閉じる</button></div>}
       {openingMix&&<div role="status" aria-live="polite" className="youtube-action-toast"><span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" aria-hidden="true"/><span>ミックスリストを読み込み中…<span className="block max-w-64 truncate text-white/70">{openingMix}</span></span></div>}
       <TopProgressBar isLoading={loading || loadingMore || !!openingMix} />
       {/* ナビゲーションバー: 常に上部に固定しつつ、コンテンツと被らないようにする */}
       {!isSocial&&<div className="app-header-wrap w-full shrink-0 sticky top-0 z-50 bg-white">
-        {!displayPrefs.classicLayout && <span className="liquid-glass header-glass" aria-hidden="true"/>}
+        <span className="liquid-glass header-glass" aria-hidden="true"/>
         <Navbar
           onSearch={handleSearch}
           googleLinked={!!userInfo}
@@ -1179,7 +1179,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               className="w-full"
             >
               {view==='search'&&searchQuery&&<div className="mobile-search-filters no-scrollbar" aria-label="検索結果の絞り込み">{['すべて','ショート','未視聴','視聴済み','動画'].map(filter=><button type="button" key={filter} aria-pressed={filter==='ショート'?searchParams.get('type')==='shorts':filter==='動画'?searchParams.get('type')==='video':filter==='すべて'?(!searchParams.get('type')&&mobileSearchFilter==='すべて'):mobileSearchFilter===filter} onClick={()=>{if(filter==='ショート'||filter==='動画'||filter==='すべて'){const next=new URLSearchParams(searchParams);if(filter==='すべて')next.delete('type');else next.set('type',filter==='ショート'?'shorts':'video');navigate('/results?'+next);}else setMobileSearchFilter(filter);}}>{filter}</button>)}</div>}
-              {view === 'home' && !displayPrefs.classicLayout && (
+              {view === 'home' && (
                 <GlassHome loading={loading} history={watchHistory} videos={videos} reduceMotion={displayPrefs.reduceMotion} onPlay={handleVideoSelect} />
               )}
               {/* カテゴリーバー（ホーム ＆ 検索画面のみ） */}
@@ -1338,7 +1338,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
               {!shortsInsideFeed && firstShortsShelf}
 
               {view==='search'&&phoneLayout&&mobileSearchFilter!=='ショート'&&resultVideos.length===0&&searchChannels.length===0&&<p className="mobile-search-empty">この条件に一致する動画はありません。</p>}
-              {view === 'home' && !displayPrefs.classicLayout && resultVideos.length > 0 && <div className="feed-toolbar"><h2 className="cinema-feed-title">{selectedCategory === 'すべて' ? 'おすすめの動画' : selectedCategory}</h2>
+              {view === 'home' && resultVideos.length > 0 && <div className="feed-toolbar"><h2 className="cinema-feed-title">{selectedCategory === 'すべて' ? 'おすすめの動画' : selectedCategory}</h2>
                 <div role="group" aria-label="おすすめの表示形式">
                   <button type="button" aria-label="カード表示" title="カード表示" aria-pressed={!feedList} onClick={() => changeFeedView(false)}><LayoutGrid size={17}/></button>
                   <button type="button" aria-label="リスト表示" title="リスト表示" aria-pressed={feedList} onClick={() => changeFeedView(true)}><List size={19}/></button>
