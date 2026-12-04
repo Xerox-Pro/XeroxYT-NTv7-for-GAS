@@ -19,6 +19,7 @@ const dom=new JSDOM('<!doctype html><div id="root"></div>',{
 const w=dom.window;
 const user={id:'bundle-test',username:'testuser',termsAccepted:true};
 if(signedIn){
+ w.localStorage.setItem('xerox_display_preferences_v1',JSON.stringify({classicLayout:true}));
  w.localStorage.setItem('xerox_last_account_id',user.id);
  w.localStorage.setItem('xerox_site_session_hint',JSON.stringify(user));
  w.localStorage.setItem('xerox_account_history_'+user.id,JSON.stringify({history:[],version:0,dirty:false}));
@@ -95,6 +96,7 @@ try{
   releaseRecommendations();
   await until(()=>w.document.body.textContent.includes('Pagination video 1'));
   assert.equal(w.document.querySelector('.home-loading-poster, [data-home-loading]'),null);
+  assert.equal(w.document.querySelector('[data-view=home]').dataset.layout,'glass');
   const sizes=[...w.document.querySelectorAll('[data-home-cards] [data-card-size]')].map(card=>card.dataset.cardSize);
   assert.deepEqual(sizes.slice(0,6),['large','small','small','normal','normal','normal']);
   assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
@@ -162,6 +164,7 @@ try{
  await until(()=>w.document.querySelector('.display-settings'));
  assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
  assert.equal(w.document.querySelectorAll('.display-settings input[type=checkbox]').length,7);
+ assert.equal(w.document.querySelector('.display-settings option[value=classic]'),null);
  const hideShorts=w.document.querySelector('.display-settings input[type=checkbox]');hideShorts.click();
  await until(()=>w.document.documentElement.getAttribute('data-pref-hide-shorts')==='true');
  w.location.hash='/shorts';
