@@ -150,7 +150,7 @@
 :root [data-layout="glass"] .shorts-cover-caption h3 { margin:0; color:var(--ink); font-size:14px; line-height:1.35; letter-spacing:-.015em; }
 :root [data-layout="glass"] .shorts-cover-author { display:block; margin-top:4px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; color:var(--muted); }
 :root [data-layout="glass"] .shorts-cover-caption p { font-size:11px; color:var(--muted); margin-top:2px; }
-:root [data-layout="glass"] .shorts-viewer { background:#101416!important; }
+:root[data-theme=dark] [data-layout="glass"] .shorts-viewer { background:#101416; }
 :root [data-layout="glass"] .shorts-side-actions { border-radius:18px; padding:6px; gap:4px; }
 :root [data-layout="glass"] .shorts-side-actions>button { min-width:42px; color:white; gap:0; padding:3px; }
 :root [data-layout="glass"] .shorts-side-actions>button>span { background:transparent!important; color:inherit; width:36px; height:36px; }
