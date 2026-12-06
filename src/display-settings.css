@@ -94,7 +94,7 @@ html[data-theme=dark] {
   --control-sheen: rgb(255 255 255 / 10%);
   --control-rim: rgb(209 227 255 / 24%);
 }
-:where(button:not([class*="backdrop"],[class*="overlay"],.thumbnail-frame), [role="tab"], .glass-select-field) {
+.glass-select-field {
   background-image: linear-gradient(150deg, var(--control-sheen), transparent 65%);
   box-shadow: inset 0 0 0 1px var(--control-rim);
 }
@@ -107,7 +107,7 @@ html[data-theme=dark] {
   color: var(--ink);
 }
 .glass-select-field select { width: 100%; color: inherit; }
-.glass-select-field[data-glass-ready] select { background-color: transparent; }
+
 .settings-row input[type=checkbox] {
   appearance: none;
   flex: none;

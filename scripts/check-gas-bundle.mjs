@@ -17,6 +17,7 @@ const dom=new JSDOM('<!doctype html><div id="root"></div>',{
  runScripts:'outside-only',pretendToBeVisual:true,virtualConsole,
 });
 const w=dom.window;
+w.performance.getEntriesByType ??= () => [];
 // Exercise the CSS fallback on a device without a canvas rendering context.
 w.HTMLCanvasElement.prototype.getContext=()=>null;
 const user={id:'bundle-test',username:'testuser',termsAccepted:true};
@@ -165,9 +166,9 @@ try{
  w.location.hash='/settings';
  await until(()=>w.document.querySelector('.display-settings'));
  assert.equal(w.document.querySelector('a[href="#/anki"]'),null);
- assert.equal(w.document.querySelectorAll('.display-settings input[type=checkbox]').length,7);
+ assert.equal(w.document.querySelectorAll('.display-settings [role=switch]').length,7);
  assert.equal(w.document.querySelector('.display-settings option[value=classic]'),null);
- const hideShorts=w.document.querySelector('.display-settings input[type=checkbox]');hideShorts.click();
+ const hideShorts=w.document.querySelector('.display-settings [role=switch]');hideShorts.click();
  await until(()=>w.document.documentElement.getAttribute('data-pref-hide-shorts')==='true');
  w.location.hash='/shorts';
  await until(()=>w.document.body.textContent.includes('ショートは表示設定で非表示'));

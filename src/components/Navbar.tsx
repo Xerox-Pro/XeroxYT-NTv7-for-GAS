@@ -1,5 +1,5 @@
+import { GlassControl } from './GlassControl';
 import { GlassCard } from './liquid-glass/glass-card';
-import { GlassLayer } from './liquid-glass/glass-layer';
 import AppSwitcher from './AppSwitcher';
 import { useDeviceProfile } from '../lib/deviceProfile';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -672,7 +672,7 @@ export default function Navbar({
 
       {/* 右側 */}
       <div className="navbar-actions flex items-center gap-2 sm:gap-3 shrink-0">
-        <button data-glass-host="" className="mobile-search-toggle" aria-label="検索を開く" onClick={()=>{setMobileSearch(true);requestAnimationFrame(()=>inputRef.current?.focus());}}><GlassLayer pull={false}/><Search size={24}/></button>
+        <GlassControl className="mobile-search-toggle" aria-label="検索を開く" onClick={()=>{setMobileSearch(true);requestAnimationFrame(()=>inputRef.current?.focus());}}><Search size={24}/></GlassControl>
         {googleButton(true)}
         <span className="navbar-install"><PWAInstallButton /></span>
 

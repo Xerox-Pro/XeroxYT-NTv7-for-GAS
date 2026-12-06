@@ -1,4 +1,5 @@
-import { GlassLayer } from './liquid-glass/glass-layer';
+import { GlassControl } from './GlassControl';
+import { GlassButton } from './liquid-glass/glass-button';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {History, Library, Pause, Play, Settings2, TvMinimalPlay} from 'lucide-react';
@@ -76,7 +77,7 @@ export default function GlassHome({history, videos, reduceMotion, loading, onPla
     <header className="cinema-heading">
       <h1>ホーム</h1>
       <nav className="cinema-shortcuts" aria-label="ホームのショートカット">
-        {shortcuts.map(({to, label, Icon}) => <Link data-glass-host="" key={to} to={to} aria-label={label} title={label}><GlassLayer pull={false}/><Icon size={18}/><span>{label}</span></Link>)}
+        {shortcuts.map(({to, label, Icon}) => <Link key={to} to={to} aria-label={label} title={label}><Icon size={18}/><span>{label}</span></Link>)}
       </nav>
     </header>
     {loading && !pick && <div className="cinema-program" aria-hidden="true">
@@ -103,29 +104,29 @@ export default function GlassHome({history, videos, reduceMotion, loading, onPla
         <div className="cinema-caption">
           <span aria-hidden="true" className="liquid-glass poster-glass"/>
           <div className="cinema-credit"><p>{pick.author}</p><h2>{pick.title}</h2></div>
-          <button data-glass-host="" className="cinema-play" onClick={() => onPlay(pick.videoId, pick)}>
-            <GlassLayer pull={false} tint={0.5}/>
+          <GlassButton className="cinema-play" pull={false} onClick={() => onPlay(pick.videoId, pick)}>
+            
           <Play size={16} fill="currentColor" aria-hidden="true"/>
             <span>動画を再生</span>
-          </button>
+          </GlassButton>
         </div>
       </article>
       {picks.length > 1 && <div className="cinema-rotation">
-        {!motionDisabled && <button data-glass-host="" className="cinema-pause" type="button" aria-label={paused ? 'おすすめの自動切り替えを再開' : 'おすすめの自動切り替えを停止'} onClick={() => setPaused(value => !value)}>
-          <GlassLayer pull={false} tint={0.5}/>
+        {!motionDisabled && <GlassControl className="cinema-pause" type="button" aria-label={paused ? 'おすすめの自動切り替えを再開' : 'おすすめの自動切り替えを停止'} onClick={() => setPaused(value => !value)}>
+          
           {paused ? <Play size={16}/> : <Pause size={16}/>}
-        </button>}
+        </GlassControl>}
         <nav className="cinema-strip" aria-label="ホームの動画を選ぶ">
-        {picks.map(item => <button data-glass-host="" key={item.videoId} type="button" aria-pressed={pick.videoId === item.videoId} onClick={() => setSelection(item.videoId)}>
-          <GlassLayer pull={false} tint={0.5}/>
+        {picks.map(item => <button key={item.videoId} type="button" aria-pressed={pick.videoId === item.videoId} onClick={() => setSelection(item.videoId)}>
+          
           <span className="cinema-still"><VideoThumbnail videoId={item.videoId} fallback={item.videoThumbnails?.[0]?.url} sizes="100px"/></span>
           <span className="cinema-track"><strong>{item.title}</strong><small>{item.author}</small></span>
         </button>)}
       </nav></div>}
     </div>}
-    {resume && <button data-glass-host="" className="cinema-resume" type="button" onClick={() => onPlay(resume.video.videoId)}>
-      <GlassLayer pull={false} tint={0.5}/>
+    {resume && <GlassControl className="cinema-resume" type="button" onClick={() => onPlay(resume.video.videoId)}>
+      
           <History size={16} aria-hidden="true"/> <span>続きから · {resume.video.title}</span><small>{formatDuration(resume.time)}</small>
-    </button>}
+    </GlassControl>}
   </section>;
 }

@@ -1,4 +1,5 @@
 import { GlassLayer } from './liquid-glass/glass-layer';
+import { GlassBadge } from './liquid-glass/glass-badge';
 import ThumbnailPreview from "./ThumbnailPreview";
 import VideoThumbnail from "./VideoThumbnail";
 import { recordImpression } from '../lib/recommendationImpressions.mjs';
@@ -84,9 +85,9 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
         )}
         
         {!isPlaylist && !video.isShort && !video.isLive && !video.isLiveContent && !video.isUpcoming && video.videoId && <ThumbnailPreview id={video.videoId}/>}
-        {highlighted && !isPlaylist && <span aria-hidden="true" data-glass-host="" className="absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-black/55 text-white pointer-events-none">
-          <GlassLayer material="tinted" swell={false}/>
-          <PlayCircle size={26}/>
+        {highlighted && !isPlaylist && <span data-glass-host="" aria-hidden="true" className="absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-black/55 text-white pointer-events-none">
+          
+          <GlassLayer material="tinted" swell={false}/><PlayCircle size={26}/>
         </span>}
         {isPlaylist ? (
           <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -102,7 +103,7 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
               <span>{video.type === 'mix' ? 'MIX' : 'PLAYLIST'}</span>
             </>
           ) : (
-            formatDuration(video.lengthSeconds)
+            (video.isLive || video.isLiveContent) ? (highlighted ? <GlassBadge>ライブ</GlassBadge> : "ライブ") : formatDuration(video.lengthSeconds)
           )}
         </div>
       </button>

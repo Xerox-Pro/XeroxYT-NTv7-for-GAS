@@ -1,3 +1,5 @@
+import { GlassInput } from './liquid-glass/glass-input';
+import { Checkbox } from './liquid-glass/controls/Checkbox';
 import { GlassControl } from './GlassControl';
 import {fetchJSON} from '../utils';
 import {useYouTubeLinked} from '../lib/youtubeConnection';
@@ -112,23 +114,23 @@ export default function AddToPlaylistModal({
           </GlassControl>
         ) : (
           <form onSubmit={handleCreate} className="flex flex-col gap-2 pt-2 border-t border-gray-100">
-            {linked&&<label className="flex gap-2 py-2 text-xs"><input type="checkbox" checked={createGoogle} onChange={event=>setCreateGoogle(event.target.checked)}/>YouTubeに作成する</label>}
+            {linked&&<Checkbox label="YouTubeに作成する" checked={createGoogle} onChange={setCreateGoogle}/>}
             {remoteError&&<p role="alert" className="text-xs text-red-700">{remoteError}</p>}
-            <input
+            <GlassInput clearLabel="消去"
               type="text"
               placeholder="再生リストのタイトル (必須)"
               value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
+              onValueChange={setNewTitle}
               className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:outline-none focus:border-black"
               autoFocus
               required
             />
-            <input
+            <GlassInput clearLabel="消去"
               type="text"
               placeholder="説明 (端末内リスト・任意)"
               disabled={createGoogle}
               value={newDesc}
-              onChange={(e) => setNewDesc(e.target.value)}
+              onValueChange={setNewDesc}
               className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:outline-none focus:border-black"
             />
             <div className="flex items-center justify-end gap-2 mt-1">

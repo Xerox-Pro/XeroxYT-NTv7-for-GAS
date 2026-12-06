@@ -1,16 +1,17 @@
-import type { ComponentPropsWithRef } from 'react';
+import { useState, type ComponentPropsWithRef } from 'react';
 import { GlassLayer } from './liquid-glass/glass-layer';
 
-export function GlassControl({ children, ...props }: ComponentPropsWithRef<'button'>) {
-  return <button {...props} data-glass-host="">
-    <GlassLayer material="tinted" pull={false}/>
+export function GlassControl({
+  children, onPointerEnter, onPointerLeave, onFocus, onBlur, ...props
+}: ComponentPropsWithRef<'button'>) {
+  const [pointed, setPointed] = useState(false);
+  const [focused, setFocused] = useState(false);
+  return <button {...props} data-glass-host=""
+    onPointerEnter={event => { setPointed(true); onPointerEnter?.(event); }}
+    onPointerLeave={event => { setPointed(false); onPointerLeave?.(event); }}
+    onFocus={event => { setFocused(true); onFocus?.(event); }}
+    onBlur={event => { setFocused(false); onBlur?.(event); }}>
+    {(pointed || focused) && <GlassLayer material="tinted" pull={false}/>}
     {children}
   </button>;
-}
-
-export function GlassSelectField(props: ComponentPropsWithRef<'select'>) {
-  return <span data-glass-host="" className="glass-select-field">
-    <GlassLayer material="tinted" swell={false}/>
-    <select {...props}/>
-  </span>;
 }

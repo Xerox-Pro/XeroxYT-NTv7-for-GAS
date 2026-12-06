@@ -1,3 +1,5 @@
+import { GlassTabs } from './liquid-glass/glass-tabs';
+import { GlassControl } from './GlassControl';
 import CommentReplies from './CommentReplies';
 import CompactError from './CompactError';
 import VideoDownload from './VideoDownload';
@@ -1323,9 +1325,8 @@ export default function VideoPlayer({
                 )}
               </div>
 
-              <motion.button
-                onClick={handleSubClick}
-                whileTap={{ scale: 0.93 }}
+              <GlassControl
+                aria-pressed={isSubscribed} onClick={handleSubClick}
                 className={`watch-subscribe ml-4 px-4 py-2 text-xs font-bold rounded-full transition-colors duration-200 shadow-xs ${
                   isSubscribed
                     ? 'bg-gray-100 text-gray-800 hover:bg-gray-200 border border-gray-200'
@@ -1340,58 +1341,55 @@ export default function VideoPlayer({
                 ) : (
                   <><span className="sm:hidden">登録</span><span className="hidden sm:inline">チャンネル登録</span></>
                 )}
-              </motion.button>
+              </GlassControl>
             </div>
 
             {/* アクションボタン */}
             <div className="watch-actions flex items-center gap-2 overflow-x-auto no-scrollbar">
-              <PlaybackSettings>{youtubeLinked&&<button className="playback-toggle" disabled={youtubeActionBusy} onClick={async()=>{if(await youtubeAction('watchLater'))setYoutubeActionError('YouTubeの「後で見る」に追加しました。');}}>YouTubeの「後で見る」に追加</button>}</PlaybackSettings>
+              <PlaybackSettings>{youtubeLinked&&<GlassControl className="playback-toggle" disabled={youtubeActionBusy} onClick={async()=>{if(await youtubeAction('watchLater'))setYoutubeActionError('YouTubeの「後で見る」に追加しました。');}}>YouTubeの「後で見る」に追加</GlassControl>}</PlaybackSettings>
               <div className="watch-rating flex items-center bg-gray-100 rounded-full p-0.5 border border-gray-200 shadow-2xs">
-                <motion.button
+                <GlassControl
                   onClick={handleLike}
                   aria-label="高く評価" aria-pressed={isLiked}
                   disabled={youtubeActionBusy}
-                  whileTap={{ scale: 0.88 }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-l-full transition-colors duration-150 ${
                     isLiked ? 'text-blue-600 bg-blue-50' : 'text-gray-800 hover:bg-gray-200'
                   }`}
                 >
                   <ThumbsUp size={15} className={`${isLiked ? 'fill-blue-600 text-blue-600 animate-yt-pop' : ''}`} />
                   <span>{formatNumberJP((activeVideo.likeCount || 0) + likeCountDelta)}</span>
-                </motion.button>
+                </GlassControl>
                 <div className="w-[1px] h-4 bg-gray-300"></div>
-                <motion.button
+                <GlassControl
                   onClick={handleDislike}
                   aria-label="低く評価" aria-pressed={isDisliked}
                   disabled={youtubeActionBusy}
-                  whileTap={{ scale: 0.88 }}
                   className={`px-3 py-1.5 text-xs rounded-r-full transition-colors duration-150 ${
                     isDisliked ? 'text-blue-600 bg-blue-50' : 'text-gray-800 hover:bg-gray-200'
                   }`}
                 >
                   <ThumbsDown size={15} className={`${isDisliked ? 'fill-blue-600 text-blue-600 animate-yt-pop' : ''}`} />
-                </motion.button>
+                </GlassControl>
               </div>
 
-              {onRequestPip&&<button type="button" aria-label="画面内PiPで再生" title="動画を小窓にしてサイト内を閲覧" onClick={onRequestPip} className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"><PictureInPicture2 size={19}/></button>}
+              {onRequestPip&&<GlassControl type="button" aria-label="画面内PiPで再生" title="動画を小窓にしてサイト内を閲覧" onClick={onRequestPip} className="p-2 rounded-full bg-gray-100 hover:bg-gray-200"><PictureInPicture2 size={19}/></GlassControl>}
               {/* 通常動画の自動再生は高評価などと同じ操作列に置く。 */}
               {!playlistId && !playlistQueue.length && !isMini && (
-                <motion.button
+                <GlassControl
                   type="button"
                   role="switch"
                   aria-checked={autoNext}
                   aria-label="次の動画を自動再生"
                   title={autoNext ? '動画終了10秒後に次の関連動画を再生します' : '動画終了後に自動で次へ進みません'}
                   onClick={() => setAutoNext(value => !value)}
-                  whileTap={{ scale: 0.92 }}
                   className={`shrink-0 inline-grid h-9 w-9 place-items-center rounded-full border shadow-2xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-600 ${autoNext ? 'border-gray-900 bg-gray-900 text-white hover:bg-gray-800' : 'border-gray-200 bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
                 >
                   <SkipForward size={19} aria-hidden="true" />
-                </motion.button>
+                </GlassControl>
               )}
 
               <VideoDownload videoId={videoId}/>
-              <motion.button
+              <GlassControl
                 aria-label="共有"
                 title="共有"
                 onClick={() => {
@@ -1403,16 +1401,14 @@ export default function VideoPlayer({
                     setTimeout(() => setCopiedToast(false), 2500);
                   }
                 }}
-                whileTap={{ scale: 0.92 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-full text-xs font-semibold border border-gray-200 transition-colors shadow-2xs"
               >
                 <Share2 size={18} />
-              </motion.button>
+              </GlassControl>
 
-              <motion.button
+              <GlassControl
                 onClick={handleReloadPlayer}
                 aria-label="プレイヤーを再読み込み"
-                whileTap={{ scale: 0.92 }}
                 disabled={refreshingIframe || cooldownSec > 0}
                 title={cooldownSec > 0 ? `再読み込みは${cooldownSec}秒後に可能になります` : "プレイヤーのURLを再取得してプレイヤーを再読み込み"}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-full text-xs font-semibold border border-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
@@ -1423,21 +1419,20 @@ export default function VideoPlayer({
                   <RotateCw size={15} className={cooldownSec > 0 ? "opacity-50" : ""} />
                 )}
 
-              </motion.button>
+              </GlassControl>
 
               {onOpenAddToPlaylist && (
-                <motion.button
+                <GlassControl
                   aria-label="再生リストに保存"
                   title="再生リストに保存"
                   onClick={() => onOpenAddToPlaylist(activeVideo)}
-                  whileTap={{ scale: 0.92 }}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-full text-xs font-semibold border border-gray-200 transition-colors shadow-2xs"
                 >
                   <Plus size={18} />
-                </motion.button>
+                </GlassControl>
               )}
 
-              <motion.button
+              <GlassControl
                 type="button"
                 onClick={() => {
                   const muted = !isMutedRef.current;
@@ -1449,15 +1444,14 @@ export default function VideoPlayer({
                     postPlayerCommand('setVolume', [100]);
                   }
                 }}
-                whileTap={{ scale: 0.92 }}
                 aria-label={isMuted ? 'ミュート解除' : 'ミュート'}
                 aria-pressed={isMuted}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-full text-xs font-semibold border border-gray-200 transition-colors shadow-2xs"
               >
                 {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
 
-              </motion.button>
-              <button
+              </GlassControl>
+              <GlassControl
                 type="button"
                 aria-label={captionsEnabled ? '字幕をオフにする' : '字幕をオンにする'}
                 aria-pressed={captionsEnabled}
@@ -1466,7 +1460,7 @@ export default function VideoPlayer({
                 className={captionsEnabled ? "shrink-0 grid place-items-center rounded-full border p-2 bg-gray-900 text-white border-gray-900" : "shrink-0 grid place-items-center rounded-full border p-2 bg-gray-100 text-gray-800 border-gray-200"}
               >
                 <Captions size={18} />
-              </button>
+              </GlassControl>
 
               {/* キーボードショートカットヘルプ表示ボタン */}
               <motion.button
@@ -1619,25 +1613,13 @@ export default function VideoPlayer({
             <h2 tabIndex={-1} ref={relatedHeading} className="related-heading">関連動画</h2>
             {/* カテゴリフィルターチップ（ユーザー添付の画像スタイル） */}
             <div className="related-filters flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-              {[
-                { id: 'all', label: 'すべて' },
-                { id: 'author', label: `提供: ${activeVideo?.author || 'チャンネル'}` },
-                { id: 'related', label: '関連動画' },
-                { id: 'recommended', label: 'おすすめ' },
-                { id: 'recent', label: '最近アップロード' },
-              ].map((chip) => (
-                <button
-                  key={chip.id} aria-pressed={relatedFilter === chip.id}
-                  onClick={() => setRelatedFilter(chip.id)}
-                  className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors text-xs ${
-                    relatedFilter === chip.id
-                      ? 'bg-gray-900 text-white font-bold'
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
+              <GlassTabs className="shrink-0" size="sm" aria-label="関連動画の絞り込み" value={relatedFilter} onValueChange={setRelatedFilter} options={[
+                { value: 'all', label: 'すべて' },
+                { value: 'author', label: `提供: ${activeVideo?.author || 'チャンネル'}` },
+                { value: 'related', label: '関連動画' },
+                { value: 'recommended', label: 'おすすめ' },
+                { value: 'recent', label: '最近アップロード' },
+              ]}/>
             </div>
 
 

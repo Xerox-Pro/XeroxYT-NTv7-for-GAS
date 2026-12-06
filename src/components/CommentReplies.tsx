@@ -1,3 +1,4 @@
+import { GlassControl } from './GlassControl';
 import {useEffect, useRef, useState} from 'react';
 import type {Comment} from '../types';
 import {fetchJSON} from '../utils';
@@ -45,21 +46,21 @@ export default function CommentReplies({comment, videoId, sort, page, onSelectCh
   }
 
   return <div className="mt-2 text-sm">
-    <button type="button" aria-expanded={open} className="font-semibold hover:underline"
+    <GlassControl type="button" aria-expanded={open} className="font-semibold hover:underline"
       onClick={() => { setOpen(!open); if (!open && !replies) void load(); }}>
       {open ? '返信を閉じる' : '返信を表示'}
-    </button>
+    </GlassControl>
     {open && <div className="mt-2 space-y-3 border-l border-gray-300 pl-3">
       {loading && <p role="status">返信を読み込み中…</p>}
-      {error && <button type="button" className="underline" onClick={() => void load()}>返信を再取得</button>}
+      {error && <GlassControl type="button" className="underline" onClick={() => void load()}>返信を再取得</GlassControl>}
       {replies?.length === 0 && <p>表示できる返信がありません。</p>}
       {replies?.map(reply => <article key={reply.id}>
-        <button type="button" className="text-xs font-semibold hover:underline"
-          onClick={() => onSelectChannel(reply.authorId || reply.author)}>{reply.author}</button>
+        <GlassControl type="button" className="text-xs font-semibold hover:underline"
+          onClick={() => onSelectChannel(reply.authorId || reply.author)}>{reply.author}</GlassControl>
         <span className="ml-2 text-xs text-gray-500">{reply.publishedTime}</span>
         <p className="whitespace-pre-wrap break-words"><RichText text={reply.text} onSelectChannel={onSelectChannel}/></p>
       </article>)}
-      {hasMore && !error && !loading && <button type="button" className="underline" onClick={() => void load()}>さらに返信を表示</button>}
+      {hasMore && !error && !loading && <GlassControl type="button" className="underline" onClick={() => void load()}>さらに返信を表示</GlassControl>}
     </div>}
   </div>;
 }
