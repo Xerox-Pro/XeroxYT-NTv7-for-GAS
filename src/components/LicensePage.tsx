@@ -1,3 +1,4 @@
+import liquidGlassUiLicense from './liquid-glass/LICENSE?raw';
 import React, { useState } from 'react';
 import surfaceLicense from '../vendor/liquid-glass/LICENSE-css.txt?raw';
 import rimLicense from '../vendor/liquid-glass/LICENSE-rim.txt?raw';
@@ -111,6 +112,7 @@ export default function LicensePage({ onBack }: LicensePageProps) {
         <details className="mb-6 text-sm">
           <summary className="cursor-pointer">ガラス表示のライセンス</summary>
           {[
+            ['Liquid Glass UI – Bilal Abdullah Gürşen', liquidGlassUiLicense],
             ['liquid-glass', surfaceLicense],
             ['Liquid Glass CSS – Studio Waldbach', rimLicense],
           ].map(([name, license]) => <section key={name} className="mt-4">

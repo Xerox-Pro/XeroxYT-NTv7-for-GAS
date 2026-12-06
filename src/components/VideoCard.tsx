@@ -1,3 +1,4 @@
+import { GlassLayer } from './liquid-glass/glass-layer';
 import ThumbnailPreview from "./ThumbnailPreview";
 import VideoThumbnail from "./VideoThumbnail";
 import { recordImpression } from '../lib/recommendationImpressions.mjs';
@@ -18,6 +19,7 @@ interface VideoCardProps {
 }
 
 const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, hideChannelInfo, preferMaxResolution, animateEntry = true }) => {
+  const [highlighted, setHighlighted] = useState(false);
   const isPlaylist = video.type === 'playlist' || video.type === 'mix' || !!video.playlistId;
   const initialThumb = video.videoThumbnails?.[0]?.url || (video.videoId ? `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg` : '');
   const [imgSrc, setImgSrc] = useState(initialThumb);
@@ -62,6 +64,13 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
     >
       {/* 16:9 サムネイルカード */}
       <button type="button" aria-label={video.title}
+        onPointerEnter={event => setHighlighted(event.pointerType !== 'touch')}
+        onPointerDown={() => setHighlighted(true)}
+        onPointerUp={event => { if (event.pointerType === 'touch') setHighlighted(false); }}
+        onPointerLeave={() => setHighlighted(false)}
+        onPointerCancel={() => setHighlighted(false)}
+        onFocus={() => setHighlighted(true)}
+        onBlur={() => setHighlighted(false)}
         onClick={onClick}
         className="thumbnail-frame relative aspect-video rounded-xl overflow-hidden bg-gray-100 border border-gray-200/80 shadow-2xs group-hover:shadow-md transition-shadow duration-300"
       >
@@ -75,6 +84,10 @@ const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, onSelectChannel, 
         )}
         
         {!isPlaylist && !video.isShort && !video.isLive && !video.isLiveContent && !video.isUpcoming && video.videoId && <ThumbnailPreview id={video.videoId}/>}
+        {highlighted && !isPlaylist && <span aria-hidden="true" data-glass-host="" className="absolute inset-0 m-auto grid size-12 place-items-center rounded-full bg-black/55 text-white pointer-events-none">
+          <GlassLayer material="tinted" swell={false}/>
+          <PlayCircle size={26}/>
+        </span>}
         {isPlaylist ? (
           <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             <ListMusic className="text-white w-10 h-10 mb-2" />

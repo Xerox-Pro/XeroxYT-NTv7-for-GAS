@@ -17,6 +17,8 @@ const dom=new JSDOM('<!doctype html><div id="root"></div>',{
  runScripts:'outside-only',pretendToBeVisual:true,virtualConsole,
 });
 const w=dom.window;
+// Exercise the CSS fallback on a device without a canvas rendering context.
+w.HTMLCanvasElement.prototype.getContext=()=>null;
 const user={id:'bundle-test',username:'testuser',termsAccepted:true};
 if(signedIn){
  w.localStorage.setItem('xerox_display_preferences_v1',JSON.stringify({classicLayout:true}));

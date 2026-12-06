@@ -1,3 +1,5 @@
+import { GlassCard } from './liquid-glass/glass-card';
+import { GlassLayer } from './liquid-glass/glass-layer';
 import AppSwitcher from './AppSwitcher';
 import { useDeviceProfile } from '../lib/deviceProfile';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -414,7 +416,7 @@ export default function Navbar({
       <div className="navbar-search flex-1 max-w-[680px] mx-4 sm:mx-8 flex items-center justify-center gap-2 relative" ref={searchContainerRef}>
 <button className="mobile-search-back" aria-label="検索を閉じる" onClick={()=>{setIsSearchFocused(false);setMobileSearch(false);if(['/search','/results'].includes(location.pathname)){if(window.history.state?.idx>0)navigate(-1);else navigate('/');}}}><ArrowRight className="rotate-180" size={23}/></button>
         <form onSubmit={handleSubmit} className="w-full flex items-center">
-          <div className="search-input-shell flex w-full bg-white rounded-full border border-gray-300 focus-within:border-gray-500 focus-within:shadow-inner shadow-xs transition-all duration-150">
+          <GlassCard blur={2} tint={0.58} className="search-input-shell flex w-full bg-white rounded-full border border-gray-300 focus-within:border-gray-500 focus-within:shadow-inner shadow-xs transition-all duration-150">
             <div className="flex-1 flex items-center pl-4 pr-1">
               <input
                 ref={inputRef}
@@ -459,7 +461,7 @@ export default function Navbar({
             >
               <Search size={19} strokeWidth={2} />
             </motion.button>
-          </div>
+          </GlassCard>
         </form>
 
         {/* 検索ドロップダウン (ホワイトテーマに調和した自然な動画プレビュー + 履歴 & 候補) */}
@@ -670,7 +672,7 @@ export default function Navbar({
 
       {/* 右側 */}
       <div className="navbar-actions flex items-center gap-2 sm:gap-3 shrink-0">
-        <button className="mobile-search-toggle" aria-label="検索を開く" onClick={()=>{setMobileSearch(true);requestAnimationFrame(()=>inputRef.current?.focus());}}><Search size={24}/></button>
+        <button data-glass-host="" className="mobile-search-toggle" aria-label="検索を開く" onClick={()=>{setMobileSearch(true);requestAnimationFrame(()=>inputRef.current?.focus());}}><GlassLayer pull={false}/><Search size={24}/></button>
         {googleButton(true)}
         <span className="navbar-install"><PWAInstallButton /></span>
 
