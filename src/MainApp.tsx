@@ -1407,7 +1407,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
 
 
 
-      {!isSocial && <RadialNavigation dialogRef={navigationDialog} onClose={closeNavigation}
+      {!isSocial && <RadialNavigation open={navigationOpen} dialogRef={navigationDialog} onClose={closeNavigation}
         onHome={handleGoHome} currentView={view} showSystemSettings={!!siteAccount?.isMaster}/>}
       {/* プレイリスト保存モーダル */}
       {playlistModalVideo && (

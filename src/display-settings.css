@@ -57,7 +57,7 @@ html[data-pref-reduce-motion=true] *,html[data-pref-reduce-motion=true] *::befor
 
 /* Match floating controls to the active theme, including over video. */
 html[data-theme=dark] :is(.app-navbar .search-submit,.app-navbar .app-picker-trigger,
-  .radial-navigation-close,.radial-navigation-tile:not([aria-current]),
+  .radial-navigation-close,
   .cinema-play,.cinema-pause,.shorts-viewer .shorts-side-actions button[aria-pressed=true]) {
   background:var(--surface-raised)!important;
   color:var(--text-primary)!important;
@@ -65,7 +65,7 @@ html[data-theme=dark] :is(.app-navbar .search-submit,.app-navbar .app-picker-tri
   box-shadow:none;
 }
 html[data-theme=dark] :is(.app-navbar .search-submit,.radial-navigation-close,
-  .radial-navigation-tile:not([aria-current]),.cinema-play,.cinema-pause):hover {
+  .cinema-play,.cinema-pause):hover {
   background:#343434!important;
 }
 html:not([data-theme=dark]) :is(.shorts-viewer,.shorts-scroll,.shorts-feed-end,.shorts-player-row>.shorts-frame) {

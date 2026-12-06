@@ -1,6 +1,31 @@
-<script>window.__XEROX_GAS_ASSETS__=<?!= assetConfig ?>;
-const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href=window.__XEROX_GAS_ASSETS__.css;document.head.appendChild(stylesheet);
-window.__XEROX_GAS_SHARE__=path=>window.__XEROX_GAS_ASSETS__.webAppUrl+'?route='+encodeURIComponent(path||location.hash.slice(1)||'/');
-</script>
 <div id="root"><p>読み込み中…</p></div>
-<script>const app=document.createElement('script');app.src=window.__XEROX_GAS_ASSETS__.js;app.onerror=()=>{document.getElementById('root').textContent='画面の読み込みに失敗しました。再読み込みしてください。';};document.body.appendChild(app);</script>
+<script>
+window.__XEROX_GAS_ASSETS__=<?!= assetConfig ?>;
+window.__XEROX_GAS_SHARE__=path=>window.__XEROX_GAS_ASSETS__.webAppUrl+'?route='+encodeURIComponent(path||location.hash.slice(1)||'/');
+
+const preload=document.createElement('link');
+preload.rel='preload';
+preload.as='script';
+preload.href=window.__XEROX_GAS_ASSETS__.js;
+document.head.appendChild(preload);
+
+function showLoadError(){
+  const root=document.getElementById('root');
+  root.textContent='画面の読み込みに失敗しました。';
+  const retry=document.createElement('button');
+  retry.textContent='再読み込み';
+  retry.onclick=()=>location.reload();
+  root.appendChild(retry);
+}
+const stylesheet=document.createElement('link');
+stylesheet.rel='stylesheet';
+stylesheet.href=window.__XEROX_GAS_ASSETS__.css;
+stylesheet.onload=()=>{
+  const app=document.createElement('script');
+  app.src=window.__XEROX_GAS_ASSETS__.js;
+  app.onerror=showLoadError;
+  document.body.appendChild(app);
+};
+stylesheet.onerror=showLoadError;
+document.head.appendChild(stylesheet);
+</script>

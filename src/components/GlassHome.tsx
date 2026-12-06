@@ -1,4 +1,3 @@
-import { GlassCard } from './liquid-glass/glass-card';
 import { GlassControl } from './GlassControl';
 import { GlassButton } from './liquid-glass/glass-button';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -103,7 +102,6 @@ export default function GlassHome({history, videos, reduceMotion, loading, onPla
       <article className="cinema-poster" ref={posterRef} aria-label="あなたへのおすすめ">
         <div className="cinema-art" key={pick.videoId}><VideoThumbnail preferMaxResolution videoId={pick.videoId} fallback={pick.videoThumbnails?.[0]?.url} sizes="(max-width: 700px) 100vw, 65vw"/>{!motionDisabled && <ThumbnailPreview id={pick.videoId} poster/>}</div>
         <div className="cinema-caption">
-          <GlassCard aria-hidden="true" className="cinema-title-glass rounded-[inherit]" blur={2} tint={0.56}/>
           <div className="cinema-credit"><p>{pick.author}</p><h2>{pick.title}</h2></div>
           <GlassButton className="cinema-play" pull={false} onClick={() => onPlay(pick.videoId, pick)}>
             

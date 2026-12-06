@@ -1,3 +1,4 @@
+import {GlassLayer} from './liquid-glass/glass-layer';
 import {useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type Ref} from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import {Bell, Folder, History, Home, MessageCircle, PlaySquare, Settings, ShieldCheck, Wrench, X, Zap} from 'lucide-react';
@@ -32,7 +33,8 @@ type Drag = {
 };
 const pageLinks = [...primary, ...secondary];
 
-export default function RadialNavigation({dialogRef, onClose, onHome, currentView, showSystemSettings}: {
+export default function RadialNavigation({open, dialogRef, onClose, onHome, currentView, showSystemSettings}: {
+  open: boolean;
   dialogRef: Ref<HTMLDialogElement>;
   onClose: () => void;
   onHome: () => void;
@@ -82,8 +84,9 @@ export default function RadialNavigation({dialogRef, onClose, onHome, currentVie
     const angle = Math.min(slot, visibleCount) * 30;
     return <div key={path} className="radial-navigation-position"
       aria-hidden={!visible || undefined} style={{'--angle': `${angle}deg`, '--menu-opacity': opacity} as CSSProperties}>
-      <Link to={path} draggable={false} className="radial-navigation-tile" aria-current={currentView === view ? 'page' : undefined}
+      <Link data-glass-host="" to={path} draggable={false} className="radial-navigation-tile" aria-current={currentView === view ? 'page' : undefined}
         tabIndex={visible ? undefined : -1} onClick={event => select(event, view)}>
+        {open && visible && <GlassLayer tint={0.38} pull={false}/>}
         <Icon size={20} aria-hidden="true" />
         <span>{label}</span>
         {view === 'messages' && unread > 0 && <span className="radial-navigation-unread" aria-label={`未読 ${unread} 件`}>{unread > 99 ? '99+' : unread}</span>}
