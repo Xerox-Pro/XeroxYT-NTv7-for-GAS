@@ -1,0 +1,28 @@
+import {useContext,useMemo,useRef,type ReactNode} from 'react';
+import {UNSAFE_NavigationContext,useLocation,type Navigator} from 'react-router-dom';
+import {sweepPage} from './liquid-glass/glass-sweep';
+
+export default function PageTransitions({children}:{children:ReactNode}) {
+  const context=useContext(UNSAFE_NavigationContext);
+  const location=useLocation();
+  const current=useRef(location);
+  current.current=location;
+  const generation=useRef(0);
+  const value=useMemo(()=>{
+    const navigator=context.navigator;
+    const push:Navigator['push']=(to,state,options)=>{
+      const start=current.current;
+      const id=++generation.current;
+      const change=()=>{
+        if(id===generation.current && current.current.key===start.key) navigator.push(to,state,options);
+      };
+      const pathname=typeof to==='string'?to.split(/[?#]/)[0]:to.pathname;
+      if(!pathname || pathname===start.pathname || document.documentElement.dataset.prefReduceMotion==='true' || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+      const rect=document.activeElement?.getBoundingClientRect();
+      const at=rect?.width && document.activeElement!==document.body ? {x:rect.left+rect.width/2,y:rect.top+rect.height/2} : {x:innerWidth/2,y:innerHeight/2};
+      if(!sweepPage({at,work:Promise.resolve(),change})) change();
+    };
+    return {...context,navigator:{...navigator,push}};
+  },[context]);
+  return <UNSAFE_NavigationContext.Provider value={value}>{children}</UNSAFE_NavigationContext.Provider>;
+}

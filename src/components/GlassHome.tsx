@@ -124,9 +124,9 @@ export default function GlassHome({history, videos, reduceMotion, loading, onPla
         </button>)}
       </nav></div>}
     </div>}
-    {resume && <GlassControl className="cinema-resume" type="button" onClick={() => onPlay(resume.video.videoId)}>
+    {resume && <GlassButton pull={false} className="cinema-resume" type="button" onClick={() => onPlay(resume.video.videoId)}>
       
           <History size={16} aria-hidden="true"/> <span>続きから · {resume.video.title}</span><small>{formatDuration(resume.time)}</small>
-    </GlassControl>}
+    </GlassButton>}
   </section>;
 }

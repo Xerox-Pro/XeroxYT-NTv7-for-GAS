@@ -73,6 +73,7 @@ export type GlassSearchLayer = {
 }
 
 export type GlassSearchProps = {
+  externalField?: {value: string; input: React.InputHTMLAttributes<HTMLInputElement> & {ref?: React.Ref<HTMLInputElement>}}
   layers: GlassSearchLayer[]
   /** The field's accessible name. */
   label: string
@@ -238,7 +239,7 @@ export function GlassSearch({
   label,
   placeholder,
   onAction,
-  onQueryChange,
+  onQueryChange, externalField,
   defaultLayer = null,
   onLayerChange,
   layersAfter = 2000,
@@ -258,7 +259,8 @@ export function GlassSearch({
   // Yours over the field's own.
   const glass = useMemo<GlassOptics>(() => ({ ...OPTICS, ...optics, dark: { ...OPTICS.dark, ...optics?.dark } }), [optics])
   const [controller] = useState(createCommandController)
-  const [query, setQuery] = useState('')
+  const [localQuery, setQuery] = useState('')
+  const query = externalField?.value ?? localQuery
   const [layer, setLayer] = useState<string | null>(defaultLayer)
   const chosen = layers.find((l) => l.value === layer) ?? null
   // Looking: something is typed, or one layer is chosen (it lists what it has).
@@ -333,7 +335,7 @@ export function GlassSearch({
   const completion = top && query && query.length < 32 && top.item.label.length > query.length && fold(top.item.label.slice(0, query.length)) === fold(query) ? top.item.label.slice(query.length) : ''
 
   const loading = waiting > 0
-  const open = active && (rows.length > 0 || !loading)
+  const open = !externalField && active && (rows.length > 0 || !loading)
   // Closing, the results stay in the glass until it has shut over them: the edge cuts them, they do not fade.
   const [was, setWas] = useState(open)
   const [leaving, setLeaving] = useState(false)
@@ -570,9 +572,9 @@ export function GlassSearch({
               <CommandInput
                 aria-label={label}
                 // Command is an inline list, open at all times to itself: the field says what the glass shows.
-                render={<input aria-expanded={open} />}
+                render={<input {...externalField?.input} aria-expanded={externalField?.input['aria-expanded'] ?? open} />}
                 placeholder={placeholder}
-                onKeyDown={onKeyDown}
+                onKeyDown={externalField?.input.onKeyDown ?? onKeyDown}
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}

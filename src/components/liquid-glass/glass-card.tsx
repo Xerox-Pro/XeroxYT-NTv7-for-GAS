@@ -18,6 +18,7 @@ import { useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
 
 export type GlassCardProps = {
+  ref?: React.Ref<HTMLDivElement>
   children?: ReactNode
   /** Glass look. Default `clear`: frosts and bends what is behind. `tinted` takes the card's own background colour. */
   material?: GlassMaterial

@@ -1,3 +1,4 @@
+import PageTransitions from '../../src/components/PageTransitions';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {HashRouter} from 'react-router-dom';
@@ -26,7 +27,7 @@ if(!location.hash.startsWith('#/')){
  location.hash=saved.startsWith('/')&&!saved.startsWith('//')?saved:'/';
 }
 const root=createRoot(document.getElementById('root')!);
-root.render(<StrictMode><HashRouter><App/></HashRouter></StrictMode>);
+root.render(<StrictMode><HashRouter><PageTransitions><App/></PageTransitions></HashRouter></StrictMode>);
 const stopUpdates=installAutoUpdate();
 appWindow.__XEROX_GAS_BOOTED_VERSION__=appWindow.__XEROX_GAS_ASSETS__?.version;
 appWindow.__XEROX_GAS_UNMOUNT__=()=>{stopUpdates();root.unmount();};

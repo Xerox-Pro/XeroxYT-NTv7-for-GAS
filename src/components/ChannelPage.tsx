@@ -516,32 +516,8 @@ export default function ChannelPage({
         {activeTab === 'videos' && (
           <div>
             <div className="flex items-center justify-between mb-6 pb-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleSortChange('latest')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    videoSort === 'latest' ? 'bg-black text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  最新順
-                </button>
-                <button
-                  onClick={() => handleSortChange('popular')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    videoSort === 'popular' ? 'bg-black text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  人気順
-                </button>
-                <button
-                  onClick={() => handleSortChange('oldest')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    videoSort === 'oldest' ? 'bg-black text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  古い順
-                </button>
-              </div>
+              <GlassTabs aria-label="動画の並べ替え" size="sm" value={videoSort} onValueChange={handleSortChange}
+                options={[{value:'latest',label:'最新順'},{value:'popular',label:'人気順'},{value:'oldest',label:'古い順'}]}/>
               <span className="text-xs text-gray-500 font-medium">
                 {videoList.length} 本の動画
               </span>
