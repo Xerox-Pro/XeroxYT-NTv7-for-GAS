@@ -1,3 +1,4 @@
+import { GlassSelectField } from './GlassControl';
 import { useEffect, useState } from "react";
 import { readTransportState, setTransportMode } from "../lib/apiTransport.mjs";
 export default function TransportSettings() {
@@ -10,7 +11,7 @@ export default function TransportSettings() {
   return (
     <section className="transport-settings">
       <label htmlFor="api-connection">APIの接続方法</label>
-      <select
+      <GlassSelectField
         id="api-connection"
         value={state.mode}
         onChange={(e) => setTransportMode(e.target.value)}
@@ -18,7 +19,7 @@ export default function TransportSettings() {
         <option value="auto">自動</option>
         <option value="direct">直接接続</option>
         <option value="proxy">サーバー経由</option>
-      </select>
+      </GlassSelectField>
       <p>
         {state.mode === "auto" && state.automatic
           ? "直接接続に失敗したため、サーバー経由に切り替えています。10分後に再判定します。"

@@ -84,3 +84,51 @@ html:not([data-theme=dark]) [data-layout] .shorts-side-actions {
 }
 html:not([data-theme=dark]) [data-layout] .shorts-side-actions > button { color:var(--text-primary)!important; }
 html:not([data-theme=dark]) [data-layout] .shorts-side-actions > button[aria-pressed=true] { color:#174340!important; }
+
+/* Keep native controls interactive over a theme-aware glass surface. */
+:root {
+  --control-sheen: rgb(255 255 255 / 34%);
+  --control-rim: rgb(35 56 82 / 16%);
+}
+html[data-theme=dark] {
+  --control-sheen: rgb(255 255 255 / 10%);
+  --control-rim: rgb(209 227 255 / 24%);
+}
+:where(button:not([class*="backdrop"],[class*="overlay"],.thumbnail-frame), [role="tab"], .glass-select-field) {
+  background-image: linear-gradient(150deg, var(--control-sheen), transparent 65%);
+  box-shadow: inset 0 0 0 1px var(--control-rim);
+}
+.glass-select-field {
+  display: inline-grid;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: .85rem;
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.glass-select-field select { width: 100%; color: inherit; }
+.glass-select-field[data-glass-ready] select { background-color: transparent; }
+.settings-row input[type=checkbox] {
+  appearance: none;
+  flex: none;
+  width: 2.65rem;
+  height: 1.55rem;
+  border: 1px solid var(--control-rim);
+  border-radius: 2rem;
+  background: linear-gradient(145deg,var(--control-sheen),transparent),var(--muted,#677584);
+  cursor: pointer;
+}
+.settings-row input[type=checkbox]::before {
+  content: "";
+  display: block;
+  margin: 2px;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: linear-gradient(140deg,white,#d1dbe4);
+  box-shadow: 0 1px 3px #0005;
+  transition: transform .16s ease;
+}
+.settings-row input[type=checkbox]:checked { background-color: var(--accent,#635ad5); }
+.settings-row input[type=checkbox]:checked::before { transform: translateX(1.08rem); }
+@media (forced-colors:active) { .settings-row input[type=checkbox] { appearance:auto; } .settings-row input[type=checkbox]::before { display:none; } }

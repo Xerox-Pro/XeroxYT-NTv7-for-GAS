@@ -1,3 +1,4 @@
+import { GlassControl } from './GlassControl';
 import {useState} from 'react';
 
 function readSnapshot(){
@@ -28,7 +29,7 @@ export default function LocalDataPanel(){
   <p className="mt-2 text-sm">通常動画：{history.filter(item=>item.type!=='short').length}件 ／ Shorts：{history.filter(item=>item.type==='short').length}件</p>
   {snapshot?.savedAt&&<p className="text-sm">最終保存：{new Date(snapshot.savedAt).toLocaleString('ja-JP')}</p>}
   <p className="mt-2 text-xs text-gray-500">動画本体は保存しません。ブラウザのサイトデータ削除やプライベートモードでは、保存内容が失われる場合があります。GASの公開リンクを変更せずに利用してください。</p>
-  <button type="button" className="my-back mt-3" onClick={download} disabled={!snapshot}>履歴をJSONで書き出す</button>
+  <GlassControl type="button" className="my-back mt-3" onClick={download} disabled={!snapshot}>履歴をJSONで書き出す</GlassControl>
   {error&&<p role="alert">{error}</p>}
  </details>;
 }
