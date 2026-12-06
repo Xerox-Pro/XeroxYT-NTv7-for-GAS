@@ -57,14 +57,14 @@ html[data-pref-reduce-motion=true] *,html[data-pref-reduce-motion=true] *::befor
 
 /* Match floating controls to the active theme, including over video. */
 html[data-theme=dark] :is(.app-navbar .search-submit,.app-navbar .app-picker-trigger,
-  .radial-menu-trigger,.radial-navigation-close,.radial-navigation-tile:not([aria-current]),
+  .radial-navigation-close,.radial-navigation-tile:not([aria-current]),
   .cinema-play,.cinema-pause,.shorts-viewer .shorts-side-actions button[aria-pressed=true]) {
   background:var(--surface-raised)!important;
   color:var(--text-primary)!important;
   border-color:var(--border-subtle);
   box-shadow:none;
 }
-html[data-theme=dark] :is(.app-navbar .search-submit,.radial-menu-trigger,.radial-navigation-close,
+html[data-theme=dark] :is(.app-navbar .search-submit,.radial-navigation-close,
   .radial-navigation-tile:not([aria-current]),.cinema-play,.cinema-pause):hover {
   background:#343434!important;
 }

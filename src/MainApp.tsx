@@ -1,4 +1,4 @@
-import { GlassControl } from './components/GlassControl';
+import { GlassButton } from './components/liquid-glass/glass-button';
 import HomeCardGroups from './components/HomeCardGroups';
 import {useFeedEntrance} from './hooks/useFeedEntrance';
 import GlassHome from './components/GlassHome';
@@ -1106,7 +1106,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       setActiveMix(result.hasMore?{...activeMix,cursor:result.continuation}:null);
     }).catch(error=>{if(generation===youtubeGeneration.current&&activeMixRef.current?.id===requestMix.id){setYoutubeActionError('ミックスリストの続きの取得に失敗しました。現在の再生は継続します。');setActiveMix(null);}}).finally(()=>{mixLoading.current=false;setMixBusy(false);});
   },[activeMix?.cursor,playlistQueueIndex,currentPlaylistQueue.length,mixBusy]);
-  const navigationButton = <GlassControl type="button" className="radial-menu-trigger" aria-label="ページメニューを開く"
+  const navigationButton = <GlassButton type="button" pull={false} tint={0.38} icon={<Menu aria-hidden="true"/>} className="radial-menu-trigger" aria-label="ページメニューを開く"
     aria-haspopup="dialog" aria-expanded={navigationOpen} aria-controls={navigationDialogId}
     onClick={event=>{
       const dialog=navigationDialog.current;
@@ -1120,7 +1120,7 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       dialog.style.setProperty('--menu-offset',Math.max(0,(bounds.right-rect.right)/scale)+'px');
       dialog.style.setProperty('--menu-top',Math.max(0,(rect.top-bounds.top)/scale)+'px');
       setNavigationOpen(true);
-    }}><Menu size={22} aria-hidden="true"/></GlassControl>;
+    }}/>;
   return (
     <div ref={appRoot} data-view={view} data-feed-pagination={(view === "home" || view === "search") && (loadingMore || page > 1 || !!moreError) || undefined} data-refraction={!isSocial && supportsGlassRefraction || undefined} data-layout={isSocial ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
       {!isSocial && supportsGlassRefraction && <GlassFilters/>}
