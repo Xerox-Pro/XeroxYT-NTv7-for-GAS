@@ -16,8 +16,11 @@ export default function PageTransitions({children}:{children:ReactNode}) {
       const change=()=>{
         if(id===generation.current && current.current.key===start.key) navigator.push(to,state,options);
       };
-      const pathname=typeof to==='string'?to.split(/[?#]/)[0]:to.pathname;
-      if(!pathname || pathname===start.pathname || document.documentElement.dataset.prefReduceMotion==='true' || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+      const destination=new URL(typeof to==='string'?to:(to.pathname || start.pathname)+(to.search || ''), window.location.origin+start.pathname);
+      const samePage=destination.pathname===start.pathname;
+      const changedVideo=samePage && start.pathname==='/watch' && destination.searchParams.has('v') &&
+        destination.searchParams.get('v')!==new URLSearchParams(start.search).get('v');
+      if((samePage && !changedVideo) || document.documentElement.dataset.prefReduceMotion==='true' || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
       const rect=document.activeElement?.getBoundingClientRect();
       const at=rect?.width && document.activeElement!==document.body ? {x:rect.left+rect.width/2,y:rect.top+rect.height/2} : {x:innerWidth/2,y:innerHeight/2};
       if(!sweepPage({at,work:Promise.resolve(),change})) change();

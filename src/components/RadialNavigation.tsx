@@ -1,7 +1,6 @@
-import {useEffect,useState} from 'react';
-import {useNavigate} from 'react-router-dom';
-import {GlassMenu,GlassMenuTrigger,GlassMenuContent,GlassMenuItem} from './liquid-glass/glass-menu';
-import {Bell, Folder, History, Home, MessageCircle, PlaySquare, Settings, ShieldCheck, Wrench, Menu, Zap} from 'lucide-react';
+import {useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type Ref} from 'react';
+import {Link, useLocation} from 'react-router-dom';
+import {Bell, Folder, History, Home, MessageCircle, PlaySquare, Settings, ShieldCheck, Wrench, X, Zap} from 'lucide-react';
 import './radial-navigation.css';
 
 export const navigationDialogId = 'xerox-page-navigation';
@@ -22,18 +21,151 @@ const secondary = [
 ];
 const system = {path: '/system/settings', label: 'システム設定', view: 'system', Icon: ShieldCheck};
 
-export default function PageMenu({onHome,currentView,showSystemSettings}:{onHome:()=>void;currentView:string;showSystemSettings:boolean}) {
-  const navigate=useNavigate();
-  const [unread,setUnread]=useState(0);
-  useEffect(()=>{
-    const changed=(event:Event)=>setUnread(Number((event as CustomEvent).detail)||0);
-    window.addEventListener('xerox-dm-unread',changed);
-    return ()=>window.removeEventListener('xerox-dm-unread',changed);
-  },[]);
-  const links=[...primary,...secondary,...(showSystemSettings?[system]:[])];
-  return <GlassMenu><GlassMenuTrigger className="radial-menu-trigger" aria-label="ページメニューを開く"><Menu size={22}/></GlassMenuTrigger>
-    <GlassMenuContent align="end" className="max-h-[75dvh] overflow-y-auto" aria-label="移動先">
-      {links.map(({path,label,view,Icon})=><GlassMenuItem key={path} aria-current={view===currentView?'page':undefined}
-        onSelect={()=>path==='/'?onHome():navigate(path)}><Icon size={18}/>{label}{view==='messages' && unread>0 && <span>{unread}</span>}</GlassMenuItem>)}
-    </GlassMenuContent></GlassMenu>;
+const visibleCount = 4;
+const pixelsPerItem = 76;
+type Drag = {
+  id: number;
+  x: number;
+  y: number;
+  rotation: number;
+  active: boolean;
+};
+const pageLinks = [...primary, ...secondary];
+
+export default function RadialNavigation({dialogRef, onClose, onHome, currentView, showSystemSettings}: {
+  dialogRef: Ref<HTMLDialogElement>;
+  onClose: () => void;
+  onHome: () => void;
+  currentView: string;
+  showSystemSettings: boolean;
+}) {
+  const [unread, setUnread] = useState(0);
+  const [rotation, setRotation] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<Drag | null>(null);
+  const frame = useRef(0);
+  const suppressClick = useRef(false);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const links = showSystemSettings ? [...pageLinks, system] : pageLinks;
+  const count = links.length;
+  const wrap = (index: number) => (index % count + count) % count;
+  const rotate = (direction: number) => setRotation(value => (value + direction + count) % count);
+  const location = useLocation();
+  useEffect(() => {
+    const changed = (event: Event) => setUnread(Number((event as CustomEvent).detail) || 0);
+    window.addEventListener('xerox-dm-unread', changed);
+    return () => window.removeEventListener('xerox-dm-unread', changed);
+  }, []);
+  useEffect(() => {
+    onClose();
+    setRotation(0);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      drag.current = null;
+    };
+  }, [location.key, onClose]);
+
+  function select(event: MouseEvent<HTMLAnchorElement>, view: string) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    onClose();
+    if (view === 'home') {
+      event.preventDefault();
+      onHome();
+    }
+  }
+
+  function renderLink({path, label, view, Icon}: typeof system, index: number) {
+    const slot = wrap(index - rotation + 1) - 1;
+    const opacity = Math.max(0, Math.min(1, 1 + slot, visibleCount - slot));
+    const visible = opacity >= .5;
+    const angle = Math.min(slot, visibleCount) * 30;
+    return <div key={path} className="radial-navigation-position"
+      aria-hidden={!visible || undefined} style={{'--angle': `${angle}deg`, '--menu-opacity': opacity} as CSSProperties}>
+      <Link to={path} draggable={false} className="radial-navigation-tile" aria-current={currentView === view ? 'page' : undefined}
+        tabIndex={visible ? undefined : -1} onClick={event => select(event, view)}>
+        <Icon size={20} aria-hidden="true" />
+        <span>{label}</span>
+        {view === 'messages' && unread > 0 && <span className="radial-navigation-unread" aria-label={`未読 ${unread} 件`}>{unread > 99 ? '99+' : unread}</span>}
+      </Link>
+    </div>;
+  }
+
+  function moveDrag(event: PointerEvent<HTMLElement>) {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+
+    const dx = event.clientX - current.x;
+    const dy = event.clientY - current.y;
+    if (!current.active) {
+      if (Math.hypot(dx, dy) < 6) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      suppressClick.current = true;
+      current.active = true;
+      setDragging(true);
+    }
+    current.x = event.clientX;
+    current.y = event.clientY;
+    current.rotation -= (Math.abs(dy) >= Math.abs(dx) ? dy : dx) / pixelsPerItem;
+    if (!frame.current) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        setRotation(current.rotation);
+      });
+    }
+  }
+
+  function finishDrag(event: PointerEvent<HTMLElement>) {
+    const current = drag.current;
+    if (current?.id !== event.pointerId) return;
+    drag.current = null;
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    if (current.active) setRotation(current.rotation);
+    setDragging(false);
+  }
+
+  return <dialog id={navigationDialogId} ref={dialogRef} className="radial-navigation" aria-label="ページメニュー"
+      onPointerDown={event => {
+        if (event.isPrimary) suppressClick.current = false;
+        if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
+        drag.current = {
+          id:event.pointerId, x:event.clientX, y:event.clientY,
+          rotation, active:false,
+        };
+      }}
+      onPointerMove={moveDrag}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onLostPointerCapture={finishDrag}
+      onPointerLeave={event => { if (!drag.current?.active) finishDrag(event); }}
+    onClickCapture={event => {
+      if (!suppressClick.current || event.detail === 0) return;
+      suppressClick.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }}
+    onWheel={event => {
+      if (event.ctrlKey || drag.current?.active) return;
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? event.currentTarget.clientHeight : 1;
+      setRotation(value => value + delta * unit / pixelsPerItem);
+    }}
+    onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+    onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); onClose(); } }}>
+    <nav className="radial-navigation-orbit" aria-label="移動先" data-dragging={dragging || undefined}
+      onKeyDown={event => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+        closeButton.current?.focus();
+        rotate(direction);
+      }}
+      >
+      <button ref={closeButton} autoFocus type="button" className="radial-navigation-close" onClick={onClose} aria-label="ページメニューを閉じる">
+        <X size={23} aria-hidden="true" />
+      </button>
+      {links.map(renderLink)}
+    </nav>
+  </dialog>;
 }

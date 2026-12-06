@@ -26,7 +26,7 @@ import { loadWatchHistories, splitWatchHistory } from './lib/watchHistory.mjs';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Routes, Route, useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
-import PageMenu from './components/RadialNavigation';
+import RadialNavigation, {navigationDialogId} from './components/RadialNavigation';
 import CategoryBar from './components/CategoryBar';
 import VideoCard from './components/VideoCard';
 import ShortsShelf, { ShortsContext, shortsQuery } from './components/ShortsShelf';
@@ -143,6 +143,12 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const navigationDialog = useRef<HTMLDialogElement>(null);
+  const [navigationOpen,setNavigationOpen] = useState(false);
+  const closeNavigation = useCallback(()=>{
+    navigationDialog.current?.close();
+    setNavigationOpen(false);
+  },[]);
   const searchContinuation=useRef({key:'',next:''});
   const recommendationRequestIdRef = useRef(0);
 
@@ -1100,7 +1106,21 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
       setActiveMix(result.hasMore?{...activeMix,cursor:result.continuation}:null);
     }).catch(error=>{if(generation===youtubeGeneration.current&&activeMixRef.current?.id===requestMix.id){setYoutubeActionError('ミックスリストの続きの取得に失敗しました。現在の再生は継続します。');setActiveMix(null);}}).finally(()=>{mixLoading.current=false;setMixBusy(false);});
   },[activeMix?.cursor,playlistQueueIndex,currentPlaylistQueue.length,mixBusy]);
-  const navigationButton = <PageMenu onHome={handleGoHome} currentView={view} showSystemSettings={!!siteAccount?.isMaster}/>;
+  const navigationButton = <GlassControl type="button" className="radial-menu-trigger" aria-label="ページメニューを開く"
+    aria-haspopup="dialog" aria-expanded={navigationOpen} aria-controls={navigationDialogId}
+    onClick={event=>{
+      const dialog=navigationDialog.current;
+      if(!dialog || dialog.open) return;
+      const anchor=event.currentTarget;
+      dialog.showModal();
+      const bounds=dialog.getBoundingClientRect();
+      const rect=anchor.getBoundingClientRect();
+      const scale=bounds.width/dialog.clientWidth || 1;
+      dialog.style.setProperty('--radial-viewport',dialog.clientWidth+'px');
+      dialog.style.setProperty('--menu-offset',Math.max(0,(bounds.right-rect.right)/scale)+'px');
+      dialog.style.setProperty('--menu-top',Math.max(0,(rect.top-bounds.top)/scale)+'px');
+      setNavigationOpen(true);
+    }}><Menu size={22} aria-hidden="true"/></GlassControl>;
   return (
     <div ref={appRoot} data-view={view} data-feed-pagination={(view === "home" || view === "search") && (loadingMore || page > 1 || !!moreError) || undefined} data-refraction={!isSocial && supportsGlassRefraction || undefined} data-layout={isSocial ? 'classic' : 'glass'} className={`${view === 'search' ? 'is-search-page ' : ''}${view === 'shorts' && !displayPrefs.hideShorts ? 'is-shorts-page ' : ''}min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-red-100 selection:text-red-800`}>
       {!isSocial && supportsGlassRefraction && <GlassFilters/>}
@@ -1387,6 +1407,8 @@ export default function MainApp({socialContent}:{socialContent?:React.ReactNode}
 
 
 
+      {!isSocial && <RadialNavigation dialogRef={navigationDialog} onClose={closeNavigation}
+        onHome={handleGoHome} currentView={view} showSystemSettings={!!siteAccount?.isMaster}/>}
       {/* プレイリスト保存モーダル */}
       {playlistModalVideo && (
         <AddToPlaylistModal
