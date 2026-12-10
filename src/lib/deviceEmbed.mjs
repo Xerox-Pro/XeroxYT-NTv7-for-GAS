@@ -1,10 +1,10 @@
-// Public player configuration is fetched directly by the browser, never by our API.
-const SOURCE='https://raw.githubusercontent.com/siawaseok3/wakame/master/video_config.json';
+// GAS reads the configured spreadsheet on behalf of the player.
+const SOURCE='/api/config/player-params';
 let lastParams='';
 let refreshedAt=0;
 let inFlight=null;
 const CONFIG_TTL=15*60*1000;
-const CONFIG_KEY='xerox_gas_public_embed_config_v1';
+const CONFIG_KEY='xerox_gas_sheet_embed_config_v1';
 try{
  const saved=JSON.parse(localStorage.getItem(CONFIG_KEY)||'null');
  if(saved&&typeof saved.params==='string'&&saved.params.length<64000&&!/[<>]/.test(saved.params)&&saved.params.includes('=')&&Number.isFinite(saved.at)&&saved.at<=Date.now()&&Date.now()-saved.at<CONFIG_TTL){lastParams=saved.params;refreshedAt=saved.at;}
@@ -45,3 +45,4 @@ export async function getDeviceEmbedUrl(id,signal) {
 }
 
 export function invalidateDeviceEmbedConfig(){refreshedAt=0;lastParams='';try{localStorage.removeItem(CONFIG_KEY);}catch{}}
+

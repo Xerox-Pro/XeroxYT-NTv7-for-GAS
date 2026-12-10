@@ -119,6 +119,15 @@ function gasRequest(request) {
     if(request&&/^[a-f0-9]{64}$/.test(request.session||'')&&(request.path==='/api/anki/gemma'||request.path==='/api/anki/publish'))return gasAnki_(request);
     if(!request||!/^[a-f0-9]{64}$/.test(request.session||'')||!gasRoute_(request.path))return gasResult_(400,{error:'通信先が無効です。'});
     var method=String(request.method||'GET').toUpperCase();
+    if(request.path==='/api/config/player-params'){
+      if(method!=='GET')return gasResult_(405,{error:'この通信方法は使えません。'});
+      try {
+        var sheet=SpreadsheetApp.openById('1dily2wiik92TAyK3zyIsu8TDuyYNoF20IM1iMk_X-pg').getSheetByName('シート1');
+        var params=sheet&&sheet.getRange('A1').getDisplayValue();
+        if(typeof params!=='string'||!params.trim()||params.length>=64000)throw new Error('Invalid parameters');
+        return gasResult_(200,{params:params});
+      } catch (_) { return gasResult_(503,{error:'プレイヤーのパラメーターを取得できませんでした。'}); }
+    }
     if(request.path==='/api/config/client-release'&&method==='GET'){
       var updateProps=PropertiesService.getScriptProperties(),updateRepo=updateProps.getProperty('ASSET_REPO')||'Xerox-Pro/XeroxYT-NTv7-for-GAS',updateRef=updateProps.getProperty('RUNTIME_REF')||updateProps.getProperty('ASSET_BRANCH')||'gas-runtime';
       CacheService.getScriptCache().remove('xygr:manifest:'+gasHash_(updateRepo+'@'+updateRef));
@@ -255,3 +264,4 @@ function gasAnki_(request){
   return gasResult_(200,{url:'https://github.com/Xerox-Pro/XeroxAppv1/blob/'+branch+'/published-materials/'+id+'.json'});
  }catch(_){return gasResult_(502,{error:'GitHubに保存できませんでした。接続と書き込み権限を確認してください。'});}
 }
+

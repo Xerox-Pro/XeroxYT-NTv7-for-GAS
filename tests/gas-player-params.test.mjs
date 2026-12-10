@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+let calls=0;
+globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
+globalThis.fetch=async url=>{assert.equal(url,'/api/config/player-params');calls++;return {ok:true,text:async()=>JSON.stringify({params:'?autoplay=1&amp;embed_config=hello%3D%3D&amp;rel=0'})};};
+const {getDeviceEmbedUrl}=await import('../src/lib/deviceEmbed.mjs');
+const url=new URL(await getDeviceEmbedUrl('abcdefghijk'));
+assert.equal(url.hostname,'www.youtubeeducation.com');
+assert.equal(url.searchParams.get('embed_config'),'hello==');
+assert.equal(url.searchParams.get('rel'),'0');
+await getDeviceEmbedUrl('abcdefghijk');
+assert.equal(calls,1);
+const code=readFileSync(new URL('../gas/server/Runtime.gs',import.meta.url),'utf8');
+const sandbox={SpreadsheetApp:{openById(id){assert.equal(id,'1dily2wiik92TAyK3zyIsu8TDuyYNoF20IM1iMk_X-pg');return {getSheetByName(name){assert.equal(name,'シート1');return {getRange(cell){assert.equal(cell,'A1');return {getDisplayValue:()=>'?rel=0'};}};}};}},console};
+vm.createContext(sandbox);vm.runInContext(code,sandbox);
+const request={session:'a'.repeat(64),path:'/api/config/player-params',method:'GET'};
+assert.deepEqual(JSON.parse(sandbox.gasRequest(request).body),{params:'?rel=0'});
+assert.equal(sandbox.gasRequest({...request,method:'POST'}).status,405);
+sandbox.SpreadsheetApp.openById=()=>{throw Error('access denied');};
+assert.equal(sandbox.gasRequest(request).status,503);
+console.log('Player parameter checks passed');
